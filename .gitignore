@@ -1,0 +1,8 @@
+.env
+data/
+*.db
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+/*.pdf

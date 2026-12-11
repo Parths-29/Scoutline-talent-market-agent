@@ -1,0 +1,39 @@
+[project]
+name = "scoutline"
+version = "0.1.0"
+description = "Human-in-the-loop talent market research assistant"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.135.1",
+  "httpx==0.28.1",
+  "langchain==1.2.0",
+  "langchain-google-genai==4.6.0",
+  "langgraph==1.3.1",
+  "langgraph-checkpoint-sqlite==3.0.1",
+  "pydantic==2.12.5",
+  "python-dotenv==1.2.1",
+  "rapidfuzz==3.14.3",
+  "uvicorn==0.40.0",
+]
+
+[dependency-groups]
+dev = ["pytest==9.0.2", "ruff==0.14.10"]
+
+[project.scripts]
+scoutline = "scoutline.cli:main"
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/scoutline"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
