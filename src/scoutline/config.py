@@ -56,7 +56,7 @@ def load_settings(env_file: str | Path | None = ".env") -> Settings:
         checkpoint_db_path=Path(os.getenv("CHECKPOINT_DB_PATH", "data/checkpoints.db")),
         store_db_path=Path(os.getenv("STORE_DB_PATH", "data/store.db")),
         max_pages_per_query=_positive_int("MAX_PAGES_PER_QUERY", 3),
-        results_per_page=_positive_int("RESULTS_PER_PAGE", 20),
+        results_per_page=_positive_int("RESULTS_PER_PAGE", 50),
         batch_size=_positive_int("BATCH_SIZE", 50),
         min_unique_postings=_positive_int("MIN_UNIQUE_POSTINGS", 10),
         max_broaden_retries=_positive_int("MAX_BROADEN_RETRIES", 2, allow_zero=True),

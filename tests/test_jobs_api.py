@@ -162,6 +162,7 @@ def test_search_jobs_tool_returns_summary_and_writes_full_records_to_state() -> 
     message = command.update["fetch_messages"][0]
     assert message.tool_call_id == "tool-123"
     assert "Fetched 1 postings" in message.content
+    assert "Page providers: 1: adzuna" in message.content
     assert "Engineer a1" in message.content
     assert "Austin" not in message.content
 

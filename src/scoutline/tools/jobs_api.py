@@ -203,7 +203,12 @@ class JoobleAdapter:
         try:
             response = self.client.post(
                 f"{self.API_ROOT}{self.api_key}",
-                json={"keywords": query, "location": location, "page": page},
+                json={
+                    "keywords": query,
+                    "location": location,
+                    "page": page,
+                    "ResultOnPage": results_per_page,
+                },
             )
         except httpx.RequestError as exc:
             raise JobSourceError(f"Jooble network error ({type(exc).__name__}).") from exc
@@ -366,8 +371,12 @@ def build_search_jobs_tool(
         errors = [outcome.error for outcome in outcomes if outcome.error]
         providers = list(dict.fromkeys(outcome.provider for outcome in outcomes if outcome.provider))
         titles = list(dict.fromkeys(posting.title for posting in postings))[:4]
+        page_providers = ", ".join(
+            f"{outcome.page}: {outcome.provider or 'none'}" for outcome in outcomes
+        ) or "none"
         summary = (
             f"Fetched {len(postings)} postings. Providers: {', '.join(providers) or 'none'}. "
+            f"Page providers: {page_providers}. "
             f"Sample titles: {', '.join(titles) or 'none'}. "
             f"Errors: {'; '.join(errors) if errors else 'none'}."
         )
