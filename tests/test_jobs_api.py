@@ -51,6 +51,7 @@ def test_parse_adzuna_record_maps_fields_and_salary_flag() -> None:
     assert posting.city == "Bangalore"
     assert posting.salary_min == 800000
     assert posting.salary_currency == "INR"
+    assert posting.salary_period == "unknown"
     assert posting.salary_is_predicted is True
     assert posting.contract_time == "full_time"
     assert posting.created is not None

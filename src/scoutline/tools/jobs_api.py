@@ -95,7 +95,9 @@ def parse_adzuna_record(record: dict[str, Any], country_code: str) -> RawJobPost
         salary_min=minimum,
         salary_max=maximum,
         salary_currency=currency_by_country.get(country) if salary_present else None,
-        salary_period="annual" if salary_present else None,
+        # The search response has no salary-period field, so keep the unit
+        # unknown until a later normalization step applies a documented rule.
+        salary_period="unknown" if salary_present else None,
         salary_is_predicted=_as_bool(record.get("salary_is_predicted", False)),
         category=category.get("label") or category.get("tag"),
     )
