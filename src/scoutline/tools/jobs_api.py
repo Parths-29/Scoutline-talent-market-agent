@@ -75,7 +75,6 @@ def parse_adzuna_record(record: dict[str, Any], country_code: str) -> RawJobPost
     company = record.get("company") or {}
     category = record.get("category") or {}
     country = country_code.lower()
-    currency_by_country = {"in": "INR", "us": "USD", "gb": "GBP", "ca": "CAD", "au": "AUD"}
     minimum = _as_optional_float(record.get("salary_min"))
     maximum = _as_optional_float(record.get("salary_max"))
     salary_present = minimum is not None or maximum is not None
@@ -94,7 +93,7 @@ def parse_adzuna_record(record: dict[str, Any], country_code: str) -> RawJobPost
         contract_type=record.get("contract_type"),
         salary_min=minimum,
         salary_max=maximum,
-        salary_currency=currency_by_country.get(country) if salary_present else None,
+        salary_currency=record.get("salary_currency") or None,
         # The search response has no salary-period field, so keep the unit
         # unknown until a later normalization step applies a documented rule.
         salary_period="unknown" if salary_present else None,

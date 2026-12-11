@@ -1,1 +1,80 @@
-"""Scoutline module; implementation will be added in a later task."""
+"""Evidence and consistency checks for an LLM-authored market brief."""
+
+from __future__ import annotations
+
+import math
+
+from scoutline.analytics.confidence import confidence_for
+from scoutline.schemas import MarketBrief, MarketStats
+
+
+def verify_brief(
+    brief: MarketBrief,
+    stats: MarketStats,
+    unique_ids: set[str],
+) -> list[str]:
+    """Return human-readable problems in an otherwise schema-valid brief."""
+    problems: list[str] = []
+    total = stats.demand.total_relevant
+    broadening = len(brief.run_notes.broadening_steps_taken)
+
+    if brief.hiring_outlook is None or brief.hiring_outlook.rating not in {
+        "Favourable",
+        "Competitive",
+        "Hard to fill",
+    }:
+        problems.append("Hiring outlook is missing or has an unsupported rating.")
+    if len(brief.insights) < 3:
+        problems.append(f"Brief has {len(brief.insights)} insights; at least 3 are required.")
+
+    for index, insight in enumerate(brief.insights, start=1):
+        unknown_ids = sorted(set(insight.evidence_ids) - unique_ids)
+        if unknown_ids:
+            problems.append(
+                f"Insight {index} cites posting IDs absent from the unique fetched set: {', '.join(unknown_ids)}."
+            )
+        if insight.supporting_posting_count > total:
+            problems.append(
+                f"Insight {index} supporting count {insight.supporting_posting_count} exceeds {total} relevant postings."
+            )
+
+        if insight.category == "compensation":
+            evidence_count = stats.salary.disclosed_count
+            predicted_only = stats.salary.used_predicted_fallback
+        else:
+            evidence_count = insight.supporting_posting_count
+            predicted_only = False
+        expected = confidence_for(
+            insight.category,
+            evidence_count,
+            broadening_steps_taken=broadening,
+            predicted_only=predicted_only,
+        )
+        if insight.confidence != expected:
+            problems.append(
+                f"Insight {index} confidence is {insight.confidence}, but the evidence thresholds require {expected}."
+            )
+
+    band = brief.recommendations.recommended_salary_band
+    if stats.salary.p25 is None or stats.salary.p75 is None:
+        problems.append(
+            "Recommended salary band cannot be checked because market quartiles are unavailable."
+        )
+    else:
+        if not math.isclose(band.minimum, stats.salary.p25, abs_tol=0.5):
+            problems.append(
+                f"Recommended salary minimum {band.minimum} does not match market p25 {stats.salary.p25} within rounding."
+            )
+        if not math.isclose(band.maximum, stats.salary.p75, abs_tol=0.5):
+            problems.append(
+                f"Recommended salary maximum {band.maximum} does not match market p75 {stats.salary.p75} within rounding."
+            )
+    if band.currency.upper() != stats.salary.currency.upper():
+        problems.append(
+            f"Recommended salary currency {band.currency} does not match stats currency {stats.salary.currency}."
+        )
+    if band.period != stats.salary.period:
+        problems.append(
+            f"Recommended salary period {band.period} does not match stats period {stats.salary.period}."
+        )
+    return problems

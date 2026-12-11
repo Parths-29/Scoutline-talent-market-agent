@@ -37,6 +37,7 @@ class RawJobPosting(DescribedModel):
     salary_period: SalaryPeriod | None = Field(default=None, description="Time unit for the source salary values.")
     salary_is_predicted: bool = Field(description="True when the source estimates rather than discloses pay.")
     category: str | None = Field(default=None, description="Source job category, when provided.")
+    merged_duplicate_ids: list[str] = Field(default_factory=list, description="Posting UIDs collapsed into this record during deduplication.")
 
     @property
     def uid(self) -> str:
@@ -95,6 +96,7 @@ class SalaryStats(DescribedModel):
     outliers_flagged: list[str] = Field(description="Posting UIDs whose salary values were flagged for review.")
     used_predicted_fallback: bool = Field(description="Whether predictions were used because disclosed data was unavailable.")
     notes: list[str] = Field(description="Caveats about missing, converted, inconsistent, or sparse salary data.")
+    evidence_by_metric: dict[str, list[str]] = Field(default_factory=dict, description="Posting UIDs supporting each salary count, share, percentile, and median.")
 
 
 class EmployerCount(DescribedModel):
@@ -115,6 +117,7 @@ class DemandStats(DescribedModel):
     top_employers: list[EmployerCount] = Field(description="Employers with the most relevant postings and evidence.")
     agency_share_pct: float | None = Field(default=None, ge=0, le=100, description="Share attributed to recruiting agencies, if known.")
     direct_employer_share_pct: float | None = Field(default=None, ge=0, le=100, description="Share attributed to direct employers, if known.")
+    evidence_by_metric: dict[str, list[str]] = Field(default_factory=dict, description="Posting UIDs supporting each demand statistic; ratios include numerator and denominator evidence.")
 
 
 class FxRateInfo(DescribedModel):

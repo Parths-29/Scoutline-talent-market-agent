@@ -1,1 +1,1 @@
-"""Scoutline module; implementation will be added in a later task."""
+"""Pure deterministic analytics for normalized Scoutline job postings."""
