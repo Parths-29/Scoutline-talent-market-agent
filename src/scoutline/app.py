@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import threading
@@ -31,6 +32,8 @@ _run_slots = threading.BoundedSemaphore(max(1, int(os.getenv("API_MAX_CONCURRENT
 _resume_locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
 _rate_guard = threading.Lock()
 _run_starts: dict[str, deque[float]] = defaultdict(deque)
+_last_deep_health = 0.0
+_replay_runs: dict[str, dict[str, Any]] = {}
 _progress_labels = [
     ("intake_request", "Intake"), ("assess_clarity", "Clarity check"),
     ("plan_search", "Plan"), ("approve_plan", "Your approval"),
@@ -72,7 +75,8 @@ def _graph():
 
 
 def _config(thread_id: str) -> dict[str, Any]:
-    return {"configurable": {"thread_id": thread_id}}
+    settings = load_settings()
+    return {"configurable": {"thread_id": thread_id}, "max_concurrency": settings.max_parallel_batches}
 
 
 def _model_json(value: Any) -> Any:
@@ -171,6 +175,18 @@ def _posting_map(values: dict[str, Any], brief: Any, stats: Any) -> dict[str, An
     return result
 
 
+def _sample_replay_payload() -> dict[str, Any]:
+    sample = Path(__file__).resolve().parents[2] / "samples" / "replay_data_analyst"
+    brief = json.loads((sample / "brief.json").read_text(encoding="utf-8"))
+    stats = json.loads((sample / "stats.json").read_text(encoding="utf-8"))
+    evidence = {
+        item["posting_id"]: {"uid": item["posting_id"], "title": item["title"], "company": item["company"],
+            "url": item["url"], "location": "Bengaluru", "snippet": "Saved sample evidence; replay contains no live provider calls."}
+        for item in stats.get("evidence_postings", [])
+    }
+    return {"brief": brief, "stats": stats, "markdown": (sample / "brief.md").read_text(encoding="utf-8"), "evidence": evidence}
+
+
 def _salary_text(posting: RawJobPosting) -> str | None:
     if posting.salary_min is None and posting.salary_max is None:
         return None
@@ -218,6 +234,11 @@ def _public_state(thread_id: str | dict[str, Any], snapshot=None) -> dict[str, A
         response["interrupt"] = interrupt
     if status == "error":
         response["error"] = values["run_error"]
+        response["retryable"] = values.get("run_retryable", True)
+        response["message"] = (
+            "The AI model or a service is unavailable. Your search results are saved; you can retry."
+            if response["retryable"] else "The model configuration is invalid. Correct the configured model name before starting a new run."
+        )
     if status == "done":
         response.update({
             "brief": _model_json(brief), "markdown": render_markdown(brief, stats),
@@ -228,9 +249,22 @@ def _public_state(thread_id: str | dict[str, Any], snapshot=None) -> dict[str, A
 
 def _safe_error(exc: Exception) -> str:
     """Avoid returning provider exception text, which can contain URLs or credentials."""
+    message = str(exc).casefold()
+    if "configured primary model" in message:
+        return "The configured primary Gemini model is invalid. Correct GEMINI_MODEL before retrying."
+    if "configured fallback model" in message:
+        return "The configured fallback Gemini model is invalid. Correct GEMINI_FALLBACK_MODEL before retrying."
     if isinstance(exc, (ValidationError, ValueError)):
         return "The request or model output could not be validated. Please review the input and try again."
     return "The research run failed while contacting a configured service. Please retry later."
+
+
+def _redacted_provider_message(exc: Exception, settings: Settings) -> str:
+    message = " ".join(str(exc).split())
+    for secret in (settings.gemini_api_key, *settings.gemini_extra_api_keys, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key):
+        if secret:
+            message = message.replace(secret, "[REDACTED]")
+    return message[:160]
 
 
 def _run_graph(graph, command: Any, config: dict[str, Any], thread_id: str, release_slot: bool = True) -> None:
@@ -240,7 +274,9 @@ def _run_graph(graph, command: Any, config: dict[str, Any], thread_id: str, rele
     except Exception as exc:  # persist a safe failure so clients survive worker exceptions/restarts
         logger.exception("Research run failed thread_id=%s", thread_id, exc_info=False)
         try:
-            graph.update_state(config, {"run_error": _safe_error(exc)})
+            error_text = str(exc).casefold()
+            retryable = not ("configured primary model" in error_text or "configured fallback model" in error_text)
+            graph.update_state(config, {"run_error": _safe_error(exc), "run_retryable": retryable})
         except Exception:  # noqa: BLE001 - a failed failure-write must not escape the worker.
             logger.error("Unable to persist safe run failure thread_id=%s", thread_id)
     finally:
@@ -287,9 +323,45 @@ def create_app(
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
 
     @api.get("/health")
-    def health():
+    def health(deep: bool = False):
+        global _last_deep_health
         settings = settings_provider()
-        return {"status": "ok", "llm_configured": bool(settings.gemini_api_key), "jobs_configured": bool(settings.adzuna_app_id and settings.adzuna_app_key or settings.jooble_api_key)}
+        result = {"status": "ok", "llm_configured": bool(settings.gemini_api_key), "jobs_configured": bool(settings.adzuna_app_id and settings.adzuna_app_key or settings.jooble_api_key)}
+        if not deep:
+            return result
+        with _rate_guard:
+            now = time.monotonic()
+            if now - _last_deep_health < 900:
+                return {**result, "deep": "rate_limited", "message": "Deep checks ran recently; try again in 15 minutes."}
+            _last_deep_health = now
+        from langchain_core.messages import HumanMessage
+
+        from scoutline.llm import get_llm
+        from scoutline.tools.jobs_api import AdzunaAdapter
+        checks = {}
+        for role in ("primary", "fallback"):
+            try:
+                get_llm(role, settings=settings, temperature=0).invoke([HumanMessage(content="Reply OK.")])
+                checks[f"gemini_{role}"] = "ok"
+            except Exception as exc:  # noqa: BLE001 - collect both provider check results.
+                checks[f"gemini_{role}"] = {"error": type(exc).__name__, "message": _redacted_provider_message(exc, settings)}
+        adapter = AdzunaAdapter(settings.adzuna_app_id, settings.adzuna_app_key)
+        for location, country, query in (("Bengaluru", "in", "data analyst"), ("Austin, Texas", "us", "software engineer")):
+            try:
+                rows = adapter.search(query, location, country, 1, 1, 30)
+                checks[f"adzuna_{country}"] = {"status": "ok", "results": len(rows)}
+            except Exception as exc:  # noqa: BLE001 - collect both market check results.
+                checks[f"adzuna_{country}"] = {"error": type(exc).__name__, "message": _redacted_provider_message(exc, settings)}
+        for name, path in (("checkpoint_db", settings.checkpoint_db_path), ("store_db", settings.store_db_path)):
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                probe = path.parent / ".scoutline-health-check"
+                probe.write_text("ok", encoding="utf-8")
+                probe.unlink()
+                checks[name] = "writable"
+            except OSError:
+                checks[name] = "not_writable"
+        return {**result, "deep": checks}
 
     @api.post("/api/runs", status_code=202)
     def start_run(body: StartRunRequest, request: Request):
@@ -319,7 +391,26 @@ def create_app(
 
     @api.get("/api/runs/{thread_id}")
     def get_run(thread_id: str):
+        if thread_id in _replay_runs:
+            run = _replay_runs[thread_id]
+            if run["phase"] == "clarification":
+                return {"thread_id": thread_id, "status": "paused", "replay": True,
+                    "interrupt": {"type": "clarification", "questions": ["This is a saved demo. Press Continue to view the sample search plan."]}}
+            if run["phase"] == "plan_approval":
+                return {"thread_id": thread_id, "status": "paused", "replay": True,
+                    "interrupt": {"type": "plan_approval", "plan": {"title_variants": ["Data Analyst", "Business Intelligence Analyst"], "location": "Bengaluru", "country_code": "IN"}}}
+            return {"thread_id": thread_id, "status": "done", "replay": True, **_sample_replay_payload()}
         return _public_state(thread_id, _snapshot(thread_id, graph()))
+
+    @api.post("/api/replay", status_code=202)
+    def start_replay():
+        """Create an explicitly labelled local replay with the normal two pauses."""
+        if os.getenv("DEMO_REPLAY", "false").strip().lower() not in {"1", "true", "yes"}:
+            raise HTTPException(status_code=404, detail="Saved replay mode is disabled. Set DEMO_REPLAY=true to enable it.")
+        thread_id = f"replay-{uuid.uuid4()}"
+        _replay_runs[thread_id] = {"phase": "clarification"}
+        return {"thread_id": thread_id, "status": "paused", "replay": True,
+            "interrupt": {"type": "clarification", "questions": ["This is a saved demo. Press Continue to view the sample search plan."]}}
 
     def _known(thread_id: str, current_graph) -> bool:
         try:
@@ -333,6 +424,10 @@ def create_app(
 
     @api.post("/api/runs/{thread_id}/resume")
     def resume_run(thread_id: str, body: ResumeRunRequest):
+        if thread_id in _replay_runs:
+            run = _replay_runs[thread_id]
+            run["phase"] = "plan_approval" if run["phase"] == "clarification" else "done"
+            return {"thread_id": thread_id, "status": "paused" if run["phase"] == "plan_approval" else "done", "replay": True}
         lock = _resume_locks[thread_id]
         if not lock.acquire(blocking=False):
             raise HTTPException(status_code=409, detail="A response is already being processed for this run.")
@@ -357,6 +452,30 @@ def create_app(
                 raise HTTPException(status_code=429, detail="The service is at its concurrent run limit. Try again shortly.")
             _executor.submit(_run_graph, current_graph, Command(resume=value), _config(thread_id), thread_id)
             return {"status": "running"}
+        except Exception:
+            if lock.locked():
+                lock.release()
+            raise
+
+    @api.post("/api/runs/{thread_id}/retry", status_code=202)
+    def retry_run(thread_id: str):
+        """Clear the persisted worker error and continue from the last checkpoint."""
+        lock = _resume_locks[thread_id]
+        if not lock.acquire(blocking=False):
+            raise HTTPException(status_code=409, detail="A response is already being processed for this run.")
+        try:
+            current_graph = graph()
+            snapshot = _snapshot(thread_id, current_graph)
+            if not snapshot.values.get("run_error"):
+                raise HTTPException(status_code=409, detail="This run is not in an error state.")
+            if snapshot.values.get("run_retryable") is False:
+                raise HTTPException(status_code=409, detail="This run has a configuration error that must be corrected before retrying.")
+            if not _run_slots.acquire(blocking=False):
+                raise HTTPException(status_code=429, detail="The service is at its concurrent run limit. Try again shortly.")
+            config = _config(thread_id)
+            current_graph.update_state(config, {"run_error": ""})
+            _executor.submit(_run_graph, current_graph, None, config, thread_id)
+            return {"thread_id": thread_id, "status": "running"}
         except Exception:
             if lock.locked():
                 lock.release()

@@ -166,6 +166,59 @@ def test_restart_reports_checkpointed_pause_and_resume_lock(monkeypatch, tmp_pat
         lock.release()
 
 
+def test_retry_endpoint_resumes_with_none_from_saved_checkpoint(monkeypatch) -> None:
+    class FailedCheckpointGraph:
+        def __init__(self):
+            self.values = {"run_error": "model unavailable", "raw_postings": [_posting(1)]}
+            self.commands = []
+
+        def get_state(self, _config):
+            return SimpleNamespace(values=self.values, next=("write_brief",), tasks=())
+
+        def update_state(self, _config, values):
+            self.values.update(values)
+
+        def stream(self, command, config, stream_mode):
+            self.commands.append(command)
+            self.values["run_error"] = ""
+            return iter(())
+
+    graph = FailedCheckpointGraph()
+    client = TestClient(app_module.create_app(graph_factory=lambda: graph))
+    thread_id = str(uuid.uuid4())
+    app_module._replay_runs.pop(thread_id, None)
+    config = app_module._config(thread_id)
+    graph.values["thread_id"] = thread_id
+    app_module._resume_locks.pop(thread_id, None)
+    monkeypatch.setattr(app_module, "_snapshot", lambda _thread, _graph=None: graph.get_state(config))
+    monkeypatch.setattr(app_module._executor, "submit", lambda fn, *args: fn(*args))
+    # Fake graph lookup needs to be addressable by the requested thread ID.
+    monkeypatch.setattr(app_module, "_known", lambda *_args: True, raising=False)
+    response = client.post(f"/api/runs/{thread_id}/retry")
+    assert response.status_code == 202
+    assert graph.commands == [None]
+    assert len(graph.values["raw_postings"]) == 1
+
+
+def test_replay_has_two_pauses_and_explicit_label(monkeypatch) -> None:
+    monkeypatch.setenv("DEMO_REPLAY", "true")
+    client = TestClient(app_module.create_app())
+    started = client.post("/api/replay")
+    assert started.status_code == 202
+    thread_id = started.json()["thread_id"]
+    assert started.json()["replay"] is True
+    assert started.json()["interrupt"]["type"] == "clarification"
+    assert client.post(f"/api/runs/{thread_id}/resume", json={"value": ["continue"]}).json()["status"] == "paused"
+    plan = client.get(f"/api/runs/{thread_id}").json()
+    assert plan["replay"] is True
+    assert plan["interrupt"]["type"] == "plan_approval"
+    client.post(f"/api/runs/{thread_id}/resume", json={"value": "approve"})
+    done = client.get(f"/api/runs/{thread_id}").json()
+    assert done["status"] == "done"
+    assert done["replay"] is True
+    assert done["brief"]["role"] == "Data Analyst"
+
+
 def test_legacy_contract_used_by_current_copilot_ui(monkeypatch) -> None:
     monkeypatch.setenv("API_RUNS_PER_HOUR", "100")
     graph, _provider = _build_test_graph(monkeypatch, [_posting(1), _posting(2)])

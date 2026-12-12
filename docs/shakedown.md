@@ -101,3 +101,32 @@ For genuinely thin future searches, the documented ladder broadens related title
 3. **How do you protect against duplicate or repeated writes?** State merges raw records by source-qualified UID, preserving first-seen ordering; this makes parallel and repeated updates idempotent.
 4. **Why does Gemini fallback still appear in the run?** The primary project quota produced 429s. The fallback remains the safety net; it recovered for Bangalore after transient 503s but was unavailable through Austin brief writing.
 5. **How do you keep the final brief evidence-backed?** Code sets support counts from distinct valid citation IDs, recalculates confidence from deterministic thresholds, and the verifier plus numeric-grounding script check claims before rendering.
+
+## LLM outage behaviour (2026-12-12)
+
+### Load and limits
+
+| Run | Clarity | Planner | Fetch agent | Skill batches | Brief writer | Total calls | Input / output tokens |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Bangalore, saved live checkpoint | 2 (297 / 73) | 2 (336 / 94) | 2 (435 / 45) | 7 (11,701 / 4,253) | 5 (38,687 / 6,635) | 18 | 51,456 / 11,100 |
+| Texas, original plus successful checkpoint retry | 4 (614 / 146) | 2 (358 / 97) | 2 (438 / 46) | 11 (12,995 / 4,436) | 3 (37,316 / 4,175) | 22 | 51,721 / 8,900 |
+
+Parentheses are approximate input/output tokens from provider usage metadata; failed attempts often report zero tokens, so actual billed tokens may be higher. These totals include fallback attempts. There was no separate brief repair call. Texas initially failed at `write_brief`; resuming the same persisted thread with `graph.stream(None, same_config)` completed the brief on the fallback model. The retry added one successful 41,491-token brief attempt and did not re-fetch postings. Its verified output and usage details are saved under the gitignored `data/live_runs/20261212T104240Z_texas_checkpoint_retry/`. A later export-only run confirmed the checkpoint was complete and made no model calls.
+
+The saved Texas analysis fan-out had four `Send` batches, so it could schedule four batch nodes together before pacing. The new `max_concurrency` config is supported by the installed `langchain_core.runnables.config.RunnableConfig` and is set to 2 by default through `MAX_PARALLEL_BATCHES`; it limits concurrent graph calls. The process-wide LLM token bucket defaults to `LLM_MAX_RPM=15`. It prevents bursts across threads in one server process, but it is not distributed across multiple server workers or machines.
+
+Stored primary errors identify HTTP 429 quota exhaustion, but do not say whether the consumed limit was RPM, input TPM, or RPD. Stored fallback HTTP 503 `UNAVAILABLE` errors identify transient service overload. The telemetry does not expose the Google project billing tier, key tier, or active numeric limits; inspect the AI Studio project rate-limit dashboard. Model names were `gemini-3.8-flash` and `gemini-3.5-flash-lite`.
+
+### Degraded behaviour and demo controls
+
+- A failed brief draft now produces a deterministic MarketBrief from MarketStats, uses only observed counts and evidence IDs, marks `llm_unavailable=true`, and passes the normal evidence and number checks. Its outlook rule is explicit in `deterministic_brief`: fewer than 15 relevant postings means Hard to fill; otherwise low 30-day activity (<20%) or top-employer concentration (>=35%) means Competitive; remaining markets are Favourable. These are transparent demo heuristics, not validated hiring forecasts.
+- Clarity and planning have deterministic fallbacks after structured calls fail. Skill extraction can be `auto|on|off`; auto skips the LLM per batch when dictionary coverage is at least 70%, and extraction failures retain dictionary evidence.
+- `GEMINI_EXTRA_API_KEYS` supports a local comma-separated key pool for fallback-model calls. Keys are not stored in source. If the keys belong to the same Google project, they share the same quota and will not restore capacity. The three key strings pasted into chat were not copied into files; treat posted credentials as exposed and revoke/replace them before use.
+- `POST /api/runs/{thread_id}/retry` resumes an errored run from its last checkpoint. `scripts/retry_saved_run.py` exercised the saved Texas thread: it resumed at brief writing, kept all 134 relevant postings, and completed. No Adzuna refetch occurred. This proves a successful checkpoint retry with today's available quota, not successful degraded-mode live API execution.
+- `scripts/preflight.py` checks credentials without printing them, pings both configured models and Adzuna markets, and checks SQLite write access. `GET /health?deep=true` repeats cheap provider checks at most once every 15 minutes. For offline demos, `DEMO_REPLAY=true` enables `/api/replay`, which is visibly marked `replay: true` and walks through two sample pauses before serving a saved finished Bangalore brief.
+
+### Verification and remaining live checks
+
+The resumed Texas brief passed `verify_brief` with zero issues and `scripts/check_brief_numbers.py` reported zero ungrounded numbers. It used the same saved Texas statistics and fetched evidence; its generated Markdown is in the checkpoint-retry artifact folder. Automated fakes cover quota retry hints, invalid model names, deterministic fallbacks, skill failure, retry continuation, and replay pauses. The full suite and lint are listed in the final task report.
+
+I did not run a new full fetch for Texas with an intentionally invalid live model or `LLM_MAX_RPM=1`: the invalid-model and pacing paths are covered without spending provider quota, and the successful saved-checkpoint retry was the cheaper live check. This leaves live end-to-end failure under a deliberately wrong model as an unperformed demo scenario.
