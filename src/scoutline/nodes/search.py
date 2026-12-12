@@ -118,7 +118,9 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
         # after a broadening pass), so the next user turn must come last.
         response = tool_model.invoke([*state.get("fetch_messages", []), HumanMessage(content=prompt)])
         return {
-            "fetch_messages": [response],
+            # Keep the user turn in state: Gemini requires every function-call
+            # response to remain paired with the user request that preceded it.
+            "fetch_messages": [HumanMessage(content=prompt), response],
             "fetch_tool_rounds": turn + (1 if getattr(response, "tool_calls", None) else 0),
             "telemetry": [{"node": "fetch_agent", "elapsed_ms": round((perf_counter() - started) * 1000, 1)}],
         }

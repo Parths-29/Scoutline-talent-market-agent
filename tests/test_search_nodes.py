@@ -62,4 +62,6 @@ def test_fetch_agent_sends_a_user_content_message_to_gemini(monkeypatch) -> None
         "raw_postings": [],
     })
 
-    assert result["fetch_messages"][0].content == "Done."
+    assert isinstance(result["fetch_messages"][0], HumanMessage)
+    assert isinstance(result["fetch_messages"][1], AIMessage)
+    assert result["fetch_messages"][1].content == "Done."
