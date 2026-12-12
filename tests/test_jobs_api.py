@@ -95,6 +95,22 @@ def test_adzuna_total_failure_raises_safe_job_source_error() -> None:
     assert "secret" not in str(exc_info.value)
 
 
+def test_adzuna_rejects_bad_key_without_echoing_credentials() -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, json={"error": "invalid credentials"})
+
+    adapter = AdzunaAdapter(
+        "private-app-id", "private-app-key",
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+
+    with pytest.raises(JobSourceError, match="HTTP 401") as exc_info:
+        adapter.search("analyst", "Bangalore", "in", 1, 1, 30)
+
+    assert "private-app-id" not in str(exc_info.value)
+    assert "private-app-key" not in str(exc_info.value)
+
+
 class FakeProvider:
     """Configurable in-memory provider for router tests."""
 
