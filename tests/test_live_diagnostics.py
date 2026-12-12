@@ -1,6 +1,7 @@
 """Tests for offline numeric claim checks used by the live shakedown."""
 
 from scripts.check_brief_numbers import ungrounded_numbers
+from scripts.live_smoke import _pause_events
 
 
 def test_number_checker_ignores_dates_headings_and_evidence_appendix() -> None:
@@ -31,3 +32,12 @@ The market covers 999 postings.
     findings = ungrounded_numbers(markdown, stats)
 
     assert findings == [{"number": "999", "line": "The market covers 999 postings."}]
+
+
+def test_pause_log_labels_clarification_and_plan_approval() -> None:
+    events = _pause_events([
+        {"prompt": "Which engineering discipline?", "response": "Software"},
+        {"prompt": "Approve, edit, or reject? [a/e/r]", "response": "a"},
+    ])
+
+    assert [event["type"] for event in events] == ["clarification", "plan_approval"]

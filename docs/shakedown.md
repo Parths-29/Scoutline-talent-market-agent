@@ -1,108 +1,103 @@
-# Live shakedown report
+# Live shakedown: fetch coverage and Gemini fallback
 
-**Run date:** 2026-12-12. Live data and model runs are saved under the gitignored `data/live_runs/` folder. The smoke script used one page per query; the intended 10-result cap applied to the first run. A fresh process used for Texas recovery loaded the normal 50-result setting, so that page returned 50 postings.
+Run date: 2026-12-12. Real Adzuna and Gemini credentials were loaded from the local `.env`; no credential values were printed or committed. Detailed outputs are under the gitignored `data/live_runs/` folders. The Adzuna matrix output is in the gitignored `data/adzuna_matrix_diag.txt`.
 
-## What ran
+## Findings
 
-| Request | Live result | Post-fix deterministic replay |
-| --- | --- | --- |
-| Data Analyst, Bangalore | Two Adzuna pages of 10 each; 20 raw postings. The clear request skipped clarification. The plan was approved, then widened twice. The old deduper reported 4 removed and the relevance filter removed 3, leaving 13. No salary fields were present; all 20 had `created`. | The corrected deduper removes 3 exact duplicates; 3 irrelevant titles remain filtered, leaving 14 relevant postings. This is still a thin sample and confidence should remain Low after two broadenings. |
-| Engineer, Texas | The clarity judge asked “Which engineering field should I research?” and “Do you mean the U.S. state of Texas, or a different location named Texas?” The supplied answer resolved to Software Engineer, Austin, US. The plan pause was approved. Adzuna returned one page of 50. | The old deduper collapsed 15 records and produced a 35-posting brief. With the corrected deduper, all 50 titles are distinct and relevant; none are duplicates or irrelevant. A new statistics and brief pass is needed before using this result. |
+The original 15-record runs were caused by the tool contract, not a shortage of Adzuna results. The approved plan had three title variants, while the model called `search_jobs` once per title with `pages=1`; the tool treated that argument as the page limit. Those runs also used five results per page and one page per query. This produced 15 raw postings, with 9 relevant for Data Analyst in Bangalore and 14 for Software Engineer in Austin.
 
-Fifty results per page worked in the Texas run, and the saved probe fixtures contain 50-result India and US pages. This confirms that 50 works; this shakedown did not request more than 50, so it does not establish Adzuna’s hard maximum. The live Bangalore run deliberately requested 10 per page.
+Adzuna returned up to 50 records per page in both markets. Its 30-day match count was 212 for “data analyst” in Bangalore and 1,052 for “software engineer” in Austin, Texas. Bangalore’s result count is smaller than Austin’s, but it is not limited to 15 jobs. Page size, one-page tool calls, and the short run configuration caused the undercoverage.
 
-The Bangalore plan's final location is India because it took both configured broadening steps. Its title variants were Data Analyst, Business Intelligence Analyst, Data Analytics Specialist, and Data Analyst jobs. The approved Texas plan targeted Austin, used Software Engineer/Software Developer/Full Stack Engineer variants, and excluded unrelated engineering disciplines. The smoke harness supplied the same compound answer to both Texas questions, so the saved answers list contains it twice; the latest script now splits the follow-up across the two questions. The Texas answer included “mid-level,” but that seniority was missing from the approved plan. This is fixed in the planner now; see the fixes below.
+## Adzuna location and date probe
 
-## Adzuna and salary observations
+The probe made 72 requests: 24 location and age combinations, up to three pages each. Every successful page returned 50 records except Bangalore’s final 7-day page, which was empty after 79 records had been collected. The page limit prevented measuring the complete 30-, 60-, and unfiltered result sets.
 
-The live Bangalore search had **0/20 postings with salary values (0%)**; none were predicted because none were present. The live US page had salaries on **50/50 raw postings (100%)**: 44 predicted and 6 employer-disclosed. On the corrected 50-posting US set, deterministic salary stats are 6 disclosed and 44 predicted, with a USD annualized median of **$169,000**, p25 **$138,750**, and p75 **$197,000**. Those annual values depend on the period heuristic below, not an Adzuna period field.
+| Location | Country | 7 days | 30 days | 60 days | No date filter |
+|---|---|---:|---:|---:|---:|
+| Bangalore | India | 79 | 212 | 293 | 635 |
+| Bengaluru | India | 79 | 212 | 293 | 635 |
+| Bangalore, Karnataka | India | 79 | 212 | 293 | 635 |
+| Karnataka | India | 80 | 214 | 295 | 642 |
+| Austin, Texas | US | 377 | 1,052 | 1,569 | 2,468 |
+| Texas | US | 1,527 | 4,057 | 6,013 | 9,145 |
 
-All 20 India and all 50 US raw postings included `created`. For the US salaries, the source period was `unknown` on all 50 records. The normalizer inferred an annual basis from amount magnitude for 48, and found an explicit annual cue in 2 descriptions. Adzuna omitted currency on these salary records, so the normalizer inferred USD from the US country code. India had no salary in the live run, so the INR examples below come from the saved earlier 50-result India probe fixture, where 6 postings had salary fields. Its six values were non-predicted and had unknown source periods.
+The Adzuna results-per-page setting of 50 worked; the adapter now clamps requests to 50. For the 7-day Bangalore queries, page sizes were `50, 29, 0`; for Karnataka they were `50, 30, 0`. All other matrix runs filled all three probed pages. “Bangalore” and “Bengaluru” returned the same total; the adapter now normalizes the alias to Bengaluru and preserves the user’s original wording in run notes. The second broadening step widens Bangalore to Karnataka, not all of India.
 
-Ten salary examples for visual review (six saved INR probe rows and four seeded samples from the live US run):
+The live matrix script prints each query, location, country, page, date window, redacted URL parameters, HTTP status, Adzuna total, page size, and stop reason. It never writes raw job records. See [diagnose_fetch.py](../scripts/diagnose_fetch.py).
 
-| Market | Posting title | Raw min–max | Predicted? | Normalized annual | Detected basis |
-| --- | --- | ---: | :---: | ---: | --- |
-| India fixture | Sr. Data Analyst | INR 1,200,000–2,000,000 | No | INR 1,600,000 | Magnitude heuristic |
-| India fixture | Senior Data Analyst | INR 1,100,000–1,800,000 | No | INR 1,450,000 | Magnitude heuristic |
-| India fixture | Clinical Data Analyst | INR 700,000–1,500,000 | No | INR 1,100,000 | Magnitude heuristic |
-| India fixture | Senior Clinical Data Analyst | INR 700,000–1,500,000 | No | INR 1,100,000 | Magnitude heuristic |
-| India fixture | Business Analyst Data Analyst | INR 600,000–600,000 | No | INR 600,000 | Magnitude heuristic |
-| India fixture | Data Operation Analyst | INR 1,900,000–2,000,000 | No | INR 1,950,000 | Magnitude heuristic |
-| US live | Senior Software Engineer, AI Platform | USD 202,331–202,331 | Yes | USD 202,331 | Magnitude heuristic |
-| US live | Principal Software Engineer, Infrastructure Platform | USD 222,582–222,582 | Yes | USD 222,582 | Magnitude heuristic |
-| US live | Principal Software Engineer, Vector Search | USD 126,200–126,200 | Yes | USD 126,200 | Magnitude heuristic |
-| US live | Software Engineer | USD 109,428–116,209 | No | USD 112,819 | Magnitude heuristic |
+## Before and after
 
-The results look plausible as annual US salaries and INR lakh-per-year ranges, but the source does not identify the period; these are assumptions to validate against provider documentation or employers. The actual live India sample offers no way to check INR normalization. Full seeded samples, raw salary fields, and period labels are in each run’s `stats.json`.
+| Request | Before: raw / relevant; calls; wall time | After: raw / unique / relevant; calls; wall time | Brief outcome |
+|---|---|---|---|
+| Data Analyst, Bangalore | 15 / 9; 3; not recorded | 114 / 111 / 87; 6; 46.81 s | Completed; deterministic evidence/confidence correction replayed against the saved real checkpoint |
+| Engineer, Texas → Software Engineer, Austin area, USD, mid-level | 15 / 14; 3; not recorded | 149 / 142 / 134; 3; 53.38 s | Clarification and plan approval completed; statistics computed; brief writing failed after Gemini fallback 503 retries |
 
-## Dedupe, relevance, and skills
+Both current plans used three related title variants, a 30-day window, target 100, and up to three pages per title. Python fanned out the first page for every approved title before checking the target. Bangalore needed six page requests because overlapping title searches left fewer than 100 unique raw postings after page one. Austin exceeded the target after one page per variant. Neither run broadened: the minimum relevant-posting threshold is 15 and both results were well above it. The unit test confirms 14 relevant postings trigger broadening and 15 do not; the thin-data graph tests confirm the second step actually searches Karnataka and expands the title query.
 
-The Texas live run’s original removal audit included these ten records, all labelled `near_duplicate` because descriptions had high token overlap:
+The first run’s live LLM draft had a skills insight with 23 “supporting postings” but only 20 distinct cited IDs, and it labeled those 20 records High confidence. The deterministic postprocessor now sets the count from distinct valid citations and recalculates confidence. For the Bangalore brief, the resulting labels are Demand High (87 cited postings), Skills Medium (20), Compensation Medium (7 disclosed salaries), and Ad Strategy Medium (23 cited postings). I replayed that deterministic postprocessing on the saved real checkpoint without another model call; the verifier and numeric-grounding checker both returned zero issues. This is an offline replay of the postprocessor, not a second end-to-end Gemini run.
 
-| Removed title | Old reason |
-| --- | --- |
-| Confluent - Staff Software Engineer - Infrastructure | Same employer and boilerplate description similarity |
-| Architect Software Engineer | Same employer and boilerplate description similarity |
-| Principal Software Engineer - Vector Search | Same employer and boilerplate description similarity |
-| Senior Software Engineer - Performance Tuning | Same employer and boilerplate description similarity |
-| Principal Software Engineer - Performance Tuning | Same employer and boilerplate description similarity |
-| Senior Software Engineer - Vector Search | Same employer and boilerplate description similarity |
-| Java Software Engineer | Same employer and boilerplate description similarity |
-| Senior Software Engineer – Java & API Security | Same employer and boilerplate description similarity |
-| Senior Software Engineer - Query Engine, Database Internals | Same employer and boilerplate description similarity |
-| Senior Software Engineer - IAM - Control Plane - Platform | Same employer and boilerplate description similarity |
+The old API examples do not record wall time, so no before/after timing comparison is available. Their 15-record totals and page-size settings are recorded in [the API example notes](api_examples/README.md).
 
-These are visibly distinct openings. For example, Vector Search, Search Infra, Storage Engine, and Performance Tuning roles at Elastic were being collapsed together. The fix now requires the normalized employer, title, and city to match before description similarity can mark a near duplicate. Replaying the same US raw records removes **0** and leaves **50** relevant postings. The Bangalore replay removes 3 exact duplicates rather than the old 4. The relevance filter removed 3 Bangalore titles (two Product Owner roles and one Contact Center Ops manager); these do not match Data Analyst. It removed 0 US roles. No Engineering Manager title appeared in the returned US sample, and I did not find good software engineer roles dropped by relevance filtering.
+## Live run details
 
-Pre-fix top skills from the India 13-posting brief were Business Intelligence (4), Data Modeling (2), Sales (2), SQL (2), then Automation, Credit Risk, Data Analysis, Data Mining, DAX, Documentation, ERP, Master Data Management, PL/SQL, Power BI, and Power Query (1 each). The pre-fix US 35-posting analysis ranked C++ (6), Python (5), C (4), Communication (4), Linux (4), Java (3), then 4G LTE, 5G NR, Collaboration, dbt, Elasticsearch, Fivetran, Google Cloud Platform, Machine Learning, and Organization (2 each). The US list must be recomputed for all 50 after the dedupe fix.
+### Data Analyst, Bangalore
 
-I found no R, Go, or Excel false positives in the top 15. The four C matches in the returned raw records occur in explicit C/C++ contexts, including `Software Engineer(C,C++)`; no bare “C” word match was observed. The `excel` substrings inspected were inside “excellent,” and word boundaries prevented a Microsoft Excel match. “Sales” is broader: it appears in analyst/business context and is worth reviewing as a domain label, but the sample did not show an obvious count inflation from ordinary prose.
+- Clarity check skipped clarification; the only pause was plan approval. No clarification questions or answers were recorded.
+- Approved titles: `Data Analyst`, `Business Intelligence Analyst`, `Data Analytics Specialist`; Adzuna location `Bengaluru`, country `IN`; age 30 days; target 100; maximum three pages per title.
+- The graph collected 114 raw records, removed 3 duplicates, and filtered out 24 irrelevant records, leaving 87 relevant postings. No broadening was needed. Three skill batches completed.
+- All 114 records had `created`; seven had salary values. All seven were employer-disclosed and none were predicted. Raw salary coverage was 6.1%; disclosed salary coverage among relevant postings was 8.05%. The seven annualized INR values had no source currency or period field: currency was inferred from India, and period came from the documented magnitude heuristic. Median was INR 1,450,000; p25 INR 1,100,000; p75 INR 1,650,000. The salary sample is small and deserves candidate validation.
+- Top skills: Business Intelligence 12, Data Analysis 11, Research 8, SQL 7, Data Engineering 6, Organization 6, Sales 6, Data Modeling 3, Databricks 3, Leadership 3, Microsoft Azure 3, PySpark 3, Python 3, Artificial Intelligence 2, Business Analysis 2.
+- No `R` or `Go` appeared in the top 15. The five `C` mentions in the Austin result were valid C/C++ references in wireless-software postings, not matches inside ordinary words. “Organization” is broad and could be reviewed as a skill category; it is not a substring match.
+- Live elapsed time was 46.81 seconds. Telemetry recorded 62,556 tokens (51,456 input and 11,100 output). It captured 18 model attempts: eight primary attempts and ten fallback attempts. The primary returned 429 quota errors; fallback recovered after two transient 503 responses in batch analysis.
+- The saved ten-row salary sample uses salary-bearing postings first, then three no-salary examples. The rendered Markdown was checked after deterministic normalization: verifier errors 0; ungrounded numbers 0.
 
-## Brief, grounding, and failure behavior
+### Engineer, Texas → Austin
 
-The reusable numeric checker reports **0 ungrounded numeric tokens** for each saved Markdown brief when compared by value with its `stats.json`. That check does not establish that a number is used for the right meaning. The live Bangalore brief rendered `INR 0–0 per annual` despite having no salary observations; the current verifier now flags that as an unsupported salary band. Salary bounds are now optional and the renderer says “Not available” when percentiles do not exist.
+- Clarity paused with two specific questions: which engineering discipline, and whether Texas meant the US state or a city. Answers were “Software engineer, Austin area, USD, mid-level” and “Austin area, USD, mid-level.” The normalized, approved plan searched `Software Engineer`, `Software Developer`, and `Application Engineer` in Austin, Texas, US, for 30 days.
+- The run collected 149 raw postings, removed 7 duplicates and 8 irrelevant records, and analyzed 134 relevant postings in four batches. No broadening was needed. All 149 records had `created`.
+- All 149 raw postings contained a salary value: 34 were disclosed and 115 predicted. Among the 134 relevant postings, 31 were disclosed and 103 predicted (23.13% disclosed share). Salary period was absent from the raw salary fields; normalization relied mostly on the documented magnitude heuristic, with two explicit hourly cues and three explicit annual cues. Stats reported USD median $143,750, p25 $112,354.63, p75 $169,050, and one flagged outlier. The 31 disclosed records clear the configured High-confidence compensation sample threshold, but no final brief was produced, so these are statistics rather than an approved narrative recommendation.
+- Top skills: Elasticsearch 12, C++ 8, Communication 7, Linux 7, Organization 7, Collaboration 6, Java 6, Python 6, C 5, .NET 3, Accounting 3, C# 3, Customer Support 3, Machine Learning 3, Networking 3. All five `C` records explicitly mention C/C++ in software-engineering contexts. No `Go`, `R`, or `Excel` appeared in the top 15. Organization is a generic soft skill and should be reviewed before featuring it.
+- Relevance sanity check found three manager/director software-engineering titles; all were dropped by the plan’s `manager`/`director` exclusions. No Engineering Manager was kept in the Software Engineer sample.
+- The run took 53.38 seconds and reported 19,130 tokens (14,405 input and 4,725 output) across 19 model attempts. Brief writing failed after the primary quota failure and two fallback 503 attempts. The graph checkpoint remains at `write_brief`; verifier and Markdown number-grounding are not applicable because there is no completed brief.
 
-The old Texas brief says 35 relevant postings and recommends USD 135,000–188,000. After the dedupe correction, that brief is stale: the same records yield 50 relevant postings and a corrected salary band of USD 138,750–197,000. Its verifier also found one confidence mismatch (“Insight 3 confidence is Medium” where the rule requires Low). Primary Gemini quota was exhausted, and the fallback repair request hit a 504 deadline. The original repair error stopped the graph; a fix now retains the already generated first draft, records the repair failure, and lets verification attach unresolved issues as caveats. The saved Texas brief is therefore a diagnostic artifact, not a client-ready deliverable.
+The ten salary samples for each run, removal examples, top skills, telemetry, and stats are in their run’s `stats.json`. The full raw postings remain only in the ignored SQLite checkpoint; none are committed.
 
-| Failure probe | Result |
-| --- | --- |
-| Deliberately invalid Adzuna credentials | A live one-result request returned `Adzuna rejected the search with HTTP 401`; no credentials appeared in the error. A mock 401 regression test also passes. |
-| HTTP 429 / source unavailable | The mocked 429-then-200 test succeeds on its second attempt. The 503 exhaustion test confirms three attempts then a safe `JobSourceError`. |
-| Malformed structured LLM output | Existing fake-model tests exercise primary retry and fallback; these pass without live provider calls. |
-| SQLite pause/restart | A fake graph pauses for clarification, closes its SQLite connection, opens a new saver/graph, reads the pending interrupt, resumes with `Command(resume=...)` on the same thread, and finishes. This simulates a fresh process via a reopened connection; it does not SIGKILL a real OS process while paused. The live Texas run also survived a process exit in its SQLite thread and was read from a separate Python process. |
+## Gemini fallback and quota findings
 
-All run artifacts are under `data/live_runs/`, which is gitignored. The observed maximum page count was 50. The app cap kept the Bangalore smoke small; Texas recovery used the regular 50-result setting and fetched one page. The India run took **253.79 seconds**, mostly Gemini waits: clarity about 28.6s, planning 13.9s, five fetch-agent turns about 114.8s, skill extraction about 40.6s, and brief writing about 50.1s. Its fetch-agent responses report 6,689 tokens (6,163 input, 526 output); structured-call token usage is not exposed by current telemetry, so that is not the total. Texas had no trustworthy end-to-end wall timer because the run failed at quota and was resumed manually; its fetch-agent response metadata totals 1,238 tokens only. No billing/cost totals are available from this run.
+The configured model names, `gemini-3.8-flash` and `gemini-3.5-flash-lite`, exist in Google’s current [model catalog](https://ai.google.dev/gemini-api/docs/models). The live primary errors were `GoogleRateLimitError` / HTTP 429 quota exhaustion, not invalid model names, malformed JSON, or schema validation. Gemini 3.5 Flash-Lite returned HTTP 503 `UNAVAILABLE` during some calls; one jittered retry let the Bangalore run finish but Austin’s final fallback still failed. No malformed structured response was observed.
 
-For a cheaper/faster next run, keep one page per query and test a lighter model as primary; the observed primary calls took 14–50 seconds, while several fallback calls completed in 2–8 seconds. Reduce title variants to the minimum 2 before lowering the batch size: the India run had one batch, so smaller batches would not address its dominant waits. Re-run the Texas plan and brief after the dedupe fix, because confidence and compensation numbers changed.
+Telemetry now records node, model, attempt, latency, token usage when supplied, redacted error class/message, retry delay, and malformed-response prefix only when output is malformed. Run notes include fallback nodes and total input/output tokens. Network failures and retries do not expose credentials.
 
-## Fixes made
+Google documents RPM, input TPM, and RPD as project-scoped limits and says RPD resets at midnight Pacific. The exact active limits vary by model, billing tier, and project, are not guaranteed, and are shown in the [AI Studio rate-limit dashboard](https://aistudio.google.com/rate-limit?timeRange=last-28-days); they cannot be read from an API key in `.env`. The live 429 confirms the configured project had exhausted a quota, but the error available to this run does not identify whether the active limit was RPM, TPM, or RPD. I therefore cannot give a numeric free-tier limit for these particular keys. See Google’s [rate-limit documentation](https://ai.google.dev/gemini-api/docs/rate-limits).
 
-Each defect received its own commit and regression test:
+Both runs stayed below the 90-second target. A full sample run still makes several LLM attempts, especially one extraction call per skill batch; the Bangalore run used roughly 62.6k tokens. The safe call reduction already implemented is to let the model authorize one fetch-tool call while Python fans out across all approved title variants and pages, rather than asking the model to choose each page. I left batch size and clarification/planning separation unchanged because larger batch outputs risk truncation and merging those prompts weakens the human clarification/approval boundaries. Check the project dashboard before another full demo; the current quota error means a second run may fail even with the new retries.
 
-- `136644b` — remove Gemini-incompatible `parallel_tool_calls` from tool binding.
-- `719e391`, `e1e304f`, `104438b` — give Gemini a user message, keep it last in the turn, and preserve the user turn before function calls in history.
-- `0c98ca8` — represent missing salary bounds as null, render “Not available,” and verify that unsupported pay bands are rejected.
-- `ce39112` — use the configured Gemini fallback for fetch-agent errors; if both fail, keep existing postings and record a safe error.
-- `6f2f29a` — retain a valid first brief when its one repair call fails, then attach unresolved checks as caveats.
-- `6bdeb0a` — explicitly allowlist Scoutline Pydantic state models in SQLite serialization; the restart test no longer emits unregistered-type warnings.
-- `1007f16` — require title/city identity before near-dedupe so boilerplate does not erase distinct openings.
-- `6c996a4` — pass clarification answers to planning and preserve explicitly stated seniority.
+## Changes committed
 
-The smoke script and grounding checker are in `scripts/live_smoke.py` and `scripts/check_brief_numbers.py`. A bad-key test, SQLite restart test, salary-band tests, fetch-node fake-model tests, and live diagnostic checker test were added. Data artifacts remain local and ignored.
+- `86592a9` — deterministic paging across approved variants, location normalization, query/page and API-call caps, and Bangalore-to-Karnataka broadening.
+- `f28db06` — redacted LLM attempt telemetry, token accounting, and fallback nodes in run notes.
+- `a0b9367` — jittered retry for transient provider 5xx responses before fallback.
+- `3b43ebb` — deterministic evidence-count/confidence correction and grounded no-salary percentage.
+- `a55ed2e` — only malformed outputs receive a malformed-response prefix.
+- `b5f3ff8` — confidence/citation verifier and grounded-citation count handling in the numeric checker.
 
-## Still weak and judgement calls
+Validation after these fixes: `python -m ruff check .` passed; `python -m pytest -q` passed (81 tests). Live artifact JSON and SQLite checkpoint data are gitignored.
 
-1. **Salary-period inference:** Unknown source periods are often annualized by magnitude. This appears plausible for these amounts but is an assumption. Recommendation: keep it labelled and validate hourly/monthly edge cases before presenting narrow salary ranges.
-2. **Confidence thresholds:** The 40-posting High threshold and broadening penalty are product choices, not facts. Recommendation: retain conservative Low confidence for the 14-posting broadened India sample; review thresholds with the assessment rubric rather than changing them to improve labels.
-3. **Near-dedupe tradeoff:** The revised rule is intentionally conservative; it may leave true reposts with slightly different titles. Recommendation: require same title/city and keep source URL/UID matching as the stronger duplicate evidence.
-4. **Employer classification:** The agency/direct split uses explicit labels plus heuristics; it is not verified. Recommendation: describe it as indicative or omit it when weakly supported.
-5. **LLM runtime and quotas:** Tool-call and structured-output requests are slow, tokens are only partially captured, and the primary free-tier quota was exhausted during this shakedown. Recommendation: use fewer variants, a tested lighter primary model, and record usage metadata for every structured call.
+## Remaining weak points and judgement calls
 
-## Five interviewer probes
+1. The active Gemini quota is exhausted for the primary model, while the fallback had intermittent 503 capacity errors. Check AI Studio’s active project limits before the next sample run.
+2. Seven disclosed INR salaries are enough for the configured Medium compensation label, but they are thin evidence for a production pay recommendation; validate with candidates.
+3. Adzuna omits salary currency and period in these records. Currency is inferred from country and annualization uses a documented magnitude heuristic; unusual contracts could be misclassified.
+4. Employer/agency classification remains heuristic. This run’s direct-employer share should not be treated as independently verified.
+5. “Organization” and similar generic soft skills may be less useful than technical lead skills. Review them before turning the brief into a job description.
+6. The Austin run has complete fetch and stats evidence but no final narrative because both models were unavailable at brief-writing time.
 
-1. **Why did the first near-dedupe logic lose real postings?** It compared same-employer descriptions with token-set similarity; templated text outweighed distinct job titles. I now require matching normalized employer, title, and city before comparing snippets.
-2. **How do you report salary when Adzuna omits the period?** Keep raw values and the unknown period, infer annual only through documented cues or magnitude rules, and disclose the assumption. The INR live sample had no salaries, so it cannot validate INR from that run.
-3. **Why did the Texas brief not become client-ready?** Primary quota was exceeded, fallback handled the first draft but timed out during its repair, and the verifier still found a confidence mismatch. The corrected dedupe also invalidated the earlier counts, so the report marks it provisional.
-4. **What does the restart test prove?** The SQLite checkpoint preserves the paused state and interrupt across a new saver/graph connection; the resumed run uses the same thread ID and `Command(resume=...)`.
-5. **How would you lower latency without weakening evidence?** Use a lighter model after benchmarking, limit each plan to two strong variants and one page for a smoke run, and retain deterministic filtering and validation. The batch was already a single batch, so reducing batch size is not the first optimization.
+For genuinely thin future searches, the documented ladder broadens related titles first, then location to Karnataka or a US region/state and age to 60 days. Jooble is not configured; it remains a possible US fallback after a key is supplied.
+
+## Interview questions
+
+1. **Why did the first runs collect only 15 postings?** The tool obeyed `pages=1` from each of three model tool calls and returned five rows per request; Adzuna could return 50 per page.
+2. **How did you avoid letting an LLM control pagination?** The approved plan supplies title variants and limits; a single tool call fans out deterministic page requests until the target, empty page, or run cap.
+3. **How do you protect against duplicate or repeated writes?** State merges raw records by source-qualified UID, preserving first-seen ordering; this makes parallel and repeated updates idempotent.
+4. **Why does Gemini fallback still appear in the run?** The primary project quota produced 429s. The fallback remains the safety net; it recovered for Bangalore after transient 503s but was unavailable through Austin brief writing.
+5. **How do you keep the final brief evidence-backed?** Code sets support counts from distinct valid citation IDs, recalculates confidence from deterministic thresholds, and the verifier plus numeric-grounding script check claims before rendering.
