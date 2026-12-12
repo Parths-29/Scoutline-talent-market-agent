@@ -39,6 +39,7 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
             "location": state.get("location", ""),
             "country_code": state.get("country_code", "US"),
             "seniority": state.get("seniority"),
+            "clarification_answers": state.get("clarification_answers", []),
             "work_mode": state.get("work_mode", "unknown"),
             "target_currency": state.get("target_currency", "USD"),
             "max_pages_per_query": settings.max_pages_per_query,
@@ -54,7 +55,7 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
         plan = outcome.output.model_copy(update={
             "location": state.get("location") or outcome.output.location,
             "country_code": (state.get("country_code") or outcome.output.country_code).upper(),
-            "seniority": state.get("seniority"),
+            "seniority": state.get("seniority") or outcome.output.seniority,
             "work_mode": state.get("work_mode", "unknown"),
             "pages_per_query": min(outcome.output.pages_per_query, settings.max_pages_per_query),
         })
