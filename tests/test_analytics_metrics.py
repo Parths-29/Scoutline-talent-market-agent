@@ -154,10 +154,11 @@ def test_saved_adzuna_fixture_runs_through_full_analytics_pipeline(
     assert stats.salary.currency == target_currency
     assert stats.fx_rates_used.timestamp is not None
     if filename == "adzuna_us_software_engineer.json":
-        assert stats.salary.disclosed_count == 5
-        assert stats.salary.predicted_count == 31
-        assert stats.salary.median == 150_000
-        assert stats.salary.p25 == 135_000
-        assert stats.salary.p75 == 188_000
+        assert stats.demand.total_relevant == 50
+        assert stats.salary.disclosed_count == 6
+        assert stats.salary.predicted_count == 44
+        assert stats.salary.median == 169_000
+        assert stats.salary.p25 == 138_750
+        assert stats.salary.p75 == 197_000
         assert any("Currency was inferred" in note for note in stats.salary.notes)
         assert any("documented magnitude heuristic" in note for note in stats.salary.notes)
