@@ -6,6 +6,7 @@ import sqlite3
 from typing import Any
 
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.store.base import BaseStore
@@ -22,6 +23,14 @@ from scoutline.nodes.routing import (
 from scoutline.nodes.workflow import build_nodes
 from scoutline.state import ScoutState
 from scoutline.tools.jobs_api import build_search_jobs_tool
+
+_CHECKPOINT_SCHEMA_TYPES = [
+    ("scoutline.schemas", "ClarityAssessment"),
+    ("scoutline.schemas", "MarketBrief"),
+    ("scoutline.schemas", "MarketStats"),
+    ("scoutline.schemas", "RawJobPosting"),
+    ("scoutline.schemas", "SearchPlan"),
+]
 
 
 def build_graph(
@@ -117,7 +126,10 @@ def _persistent_saver(settings: Settings) -> SqliteSaver:
     """Open the configured SQLite file and retain its connection for graph use."""
     settings.checkpoint_db_path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(str(settings.checkpoint_db_path), check_same_thread=False)
-    saver = SqliteSaver(connection)
+    saver = SqliteSaver(
+        connection,
+        serde=JsonPlusSerializer(allowed_msgpack_modules=_CHECKPOINT_SCHEMA_TYPES),
+    )
     saver.setup()
     return saver
 

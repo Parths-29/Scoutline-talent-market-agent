@@ -165,7 +165,9 @@ def _fake_structured(schema, messages, *, node_name, settings, temperature=0.1):
     return StructuredCallResult(output=output, telemetry=[{"node": node_name, "model": "fake-primary", "attempt": 1, "elapsed_ms": 1.0}])
 
 
-def _build_test_graph(monkeypatch, postings, *, minimum=2, batch_size=1):
+def _build_test_graph(
+    monkeypatch, postings, *, minimum=2, batch_size=1, checkpointer=None, checkpoint_path=None,
+):
     """Build a real graph/checkpointer/tool loop with only model and provider calls faked."""
     from scoutline.nodes import analysis, brief, intake, search
 
@@ -175,6 +177,8 @@ def _build_test_graph(monkeypatch, postings, *, minimum=2, batch_size=1):
         max_broaden_retries=2, max_pages_per_query=1, results_per_page=50,
         batch_size=batch_size,
     )
+    if checkpoint_path is not None:
+        settings = replace(settings, checkpoint_db_path=checkpoint_path)
     monkeypatch.setattr(intake, "structured_call", _fake_structured)
     monkeypatch.setattr(search, "structured_call", _fake_structured)
     monkeypatch.setattr(analysis, "structured_call", _fake_structured)
@@ -182,7 +186,11 @@ def _build_test_graph(monkeypatch, postings, *, minimum=2, batch_size=1):
     monkeypatch.setattr(search, "get_llm", lambda *args, **kwargs: _FakeAgentModel())
     provider = _Provider(postings)
     tool = build_search_jobs_tool(router=JobSourceRouter(adzuna=provider), results_per_page=50, max_total_raw_postings=300)
-    return graph_module.build_graph(settings=settings, checkpointer=InMemorySaver(), search_tool=tool), provider
+    return graph_module.build_graph(
+        settings=settings,
+        checkpointer=checkpointer if checkpointer is not None else InMemorySaver() if checkpoint_path is None else None,
+        search_tool=tool,
+    ), provider
 
 
 def _initial(request: str) -> dict:
@@ -224,6 +232,29 @@ def test_clear_and_ambiguous_requests_resume_the_same_graph_thread(monkeypatch) 
     complete = _resume_to_completion(graph, paused, ambiguous_config)
     assert complete["market_brief"].role == "Engineer"
     assert complete["clarification_rounds"] == 1
+
+
+def test_sqlite_checkpoint_resumes_clarification_after_reopening_connection(monkeypatch, tmp_path) -> None:
+    database = tmp_path / "checkpoints.db"
+    graph, _provider = _build_test_graph(
+        monkeypatch, [_posting(1), _posting(2)], checkpoint_path=database,
+    )
+    config = {"configurable": {"thread_id": str(uuid.uuid4())}}
+    paused = graph.invoke(_initial("Engineer, Texas"), config=config)
+    assert paused["__interrupt__"][0].value["type"] == "clarification"
+    graph.checkpointer.conn.close()
+
+    restarted_graph, _provider = _build_test_graph(
+        monkeypatch, [_posting(1), _posting(2)], checkpoint_path=database,
+    )
+    persisted = restarted_graph.get_state(config)
+    assert persisted.tasks[0].interrupts[0].value["type"] == "clarification"
+    resumed = restarted_graph.invoke(Command(resume="Software Engineer, Austin area"), config=config)
+    result = _resume_to_completion(restarted_graph, resumed, config)
+
+    assert result["market_brief"] is not None
+    assert result["clarification_answers"] == ["Software Engineer, Austin area"]
+    restarted_graph.checkpointer.conn.close()
 
 
 def test_thin_data_broadens_exactly_twice_and_continues(monkeypatch) -> None:
