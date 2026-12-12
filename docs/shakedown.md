@@ -11,7 +11,7 @@
 
 Fifty results per page worked in the Texas run, and the saved probe fixtures contain 50-result India and US pages. This confirms that 50 works; this shakedown did not request more than 50, so it does not establish Adzuna’s hard maximum. The live Bangalore run deliberately requested 10 per page.
 
-The Bangalore plan's final location is India because it took both configured broadening steps. Its title variants were Data Analyst, Business Intelligence Analyst, Data Analytics Specialist, and Data Analyst jobs. The approved Texas plan targeted Austin, used Software Engineer/Software Developer/Full Stack Engineer variants, and excluded unrelated engineering disciplines. The Texas answer included “mid-level,” but that seniority was missing from the approved plan. This is fixed in the planner now; see the fixes below.
+The Bangalore plan's final location is India because it took both configured broadening steps. Its title variants were Data Analyst, Business Intelligence Analyst, Data Analytics Specialist, and Data Analyst jobs. The approved Texas plan targeted Austin, used Software Engineer/Software Developer/Full Stack Engineer variants, and excluded unrelated engineering disciplines. The smoke harness supplied the same compound answer to both Texas questions, so the saved answers list contains it twice; the latest script now splits the follow-up across the two questions. The Texas answer included “mid-level,” but that seniority was missing from the approved plan. This is fixed in the planner now; see the fixes below.
 
 ## Adzuna and salary observations
 
