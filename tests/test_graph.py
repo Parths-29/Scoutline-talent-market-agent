@@ -307,7 +307,13 @@ def test_failed_brief_repair_keeps_first_draft_and_finishes(monkeypatch) -> None
     def fail_repair(schema, messages, **kwargs):
         if schema is MarketBrief and any("Correct these verification problems" in str(message.content) for message in messages):
             raise StructuredCallError("fallback unavailable", [{"node": "write_brief", "note": "failed"}])
-        return _fake_structured(schema, messages, **kwargs)
+        result = _fake_structured(schema, messages, **kwargs)
+        if schema is MarketBrief:
+            result = result.__class__(
+                output=result.output.model_copy(update={"summary": "The market has 987654321 openings."}),
+                telemetry=result.telemetry,
+            )
+        return result
 
     graph, _provider = _build_test_graph(monkeypatch, [_posting(1), _posting(2)])
     monkeypatch.setattr(brief, "structured_call", fail_repair)
@@ -341,6 +347,26 @@ def test_brief_model_outage_returns_verified_deterministic_brief(monkeypatch) ->
     assert market_brief.llm_unavailable is True
     assert "Narrative generated without an LLM" in " ".join(market_brief.run_notes.assumptions_and_caveats)
     assert verify_brief(market_brief, result["market_stats"], {p.uid for p in result["unique_postings"]}) == []
+
+
+def test_valid_brief_does_not_need_a_repair_draft(monkeypatch) -> None:
+    postings = [
+        _posting(1).model_copy(update={
+            "salary_min": 90_000, "salary_max": 110_000, "salary_currency": "USD",
+            "salary_period": "annual", "salary_is_predicted": False,
+        }),
+        _posting(2).model_copy(update={
+            "salary_min": 100_000, "salary_max": 120_000, "salary_currency": "USD",
+            "salary_period": "annual", "salary_is_predicted": False,
+        }),
+    ]
+    graph, _provider = _build_test_graph(monkeypatch, postings)
+    config = {"configurable": {"thread_id": str(uuid.uuid4())}}
+    paused = graph.invoke(_initial("Data Analyst, Bangalore"), config=config)
+    result = _resume_to_completion(graph, paused, config)
+
+    assert result["repair_attempts"] == 0
+    assert result["verification_errors"] == []
 
 
 def test_deterministic_clarity_and_plan_fallbacks(monkeypatch) -> None:

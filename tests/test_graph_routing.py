@@ -33,18 +33,31 @@ def test_route_after_clarity_honors_clear_and_round_limit() -> None:
 
 def test_dedupe_route_broadens_then_sends_postings_in_bounded_batches() -> None:
     settings = replace(load_settings(env_file=None), min_unique_postings=2, max_broaden_retries=2, batch_size=1)
-    assert route_after_dedupe({"unique_postings": [object()], "search_attempts": 0}, settings) == "broaden_plan"
-    sends = route_after_dedupe({"unique_postings": [object(), object()], "search_attempts": 2}, settings)
+    posting = lambda uid: type("Posting", (), {"uid": uid})()
+    assert route_after_dedupe({"unique_postings": [posting("a")], "search_attempts": 0}, settings) == "broaden_plan"
+    sends = route_after_dedupe({"unique_postings": [posting("a"), posting("b")], "search_attempts": 2}, settings)
     assert all(isinstance(send, Send) for send in sends)
     assert [send.arg["batch_id"] for send in sends] == ["batch-001", "batch-002"]
     assert route_after_dedupe({"unique_postings": [], "search_attempts": 2}, settings) == "compute_stats"
 
 
+def test_send_fanout_batches_only_unique_postings() -> None:
+    settings = replace(load_settings(env_file=None), min_unique_postings=1, batch_size=2)
+    first, duplicate, second, third = [type("Posting", (), {"uid": uid})() for uid in ("a", "a", "b", "c")]
+    sends = route_after_dedupe(
+        {"unique_postings": [first, duplicate, second, third], "search_attempts": 2}, settings,
+    )
+
+    assert len(sends) == 2
+    assert [posting.uid for send in sends for posting in send.arg["postings"]] == ["a", "b", "c"]
+
+
 def test_default_minimum_unique_threshold_of_15_controls_broadening() -> None:
     settings = replace(load_settings(env_file=None), max_broaden_retries=2)
     assert settings.min_unique_postings == 15
-    assert route_after_dedupe({"unique_postings": [object()] * 14, "search_attempts": 0}, settings) == "broaden_plan"
-    assert isinstance(route_after_dedupe({"unique_postings": [object()] * 15, "search_attempts": 0}, settings), list)
+    postings = lambda count: [type("Posting", (), {"uid": str(index)})() for index in range(count)]
+    assert route_after_dedupe({"unique_postings": postings(14), "search_attempts": 0}, settings) == "broaden_plan"
+    assert isinstance(route_after_dedupe({"unique_postings": postings(15), "search_attempts": 0}, settings), list)
 
 
 def test_other_routes_bound_tool_loop_and_brief_repair() -> None:
