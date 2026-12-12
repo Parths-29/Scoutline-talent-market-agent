@@ -161,6 +161,17 @@ def _is_daily_quota(error: Exception) -> bool:
     return any(marker in message for marker in ("requests per day", "rpd", "per_day", "requestsperday"))
 
 
+def _is_server_error(error: Exception) -> bool:
+    """Recognize retryable 5xx provider responses without retrying hard failures."""
+    status = getattr(error, "status_code", None) or getattr(error, "code", None)
+    if isinstance(status, int) and 500 <= status <= 599:
+        return True
+    message = str(error)
+    return any(f"{code}" in message for code in range(500, 600)) and any(
+        marker in message.casefold() for marker in ("unavailable", "internal", "server error", "5xx")
+    )
+
+
 def _invoke_with_retry(
     runnable: Any,
     prompt: Sequence[BaseMessage | dict[str, Any]],
@@ -171,18 +182,18 @@ def _invoke_with_retry(
     telemetry: list[dict[str, Any]],
     first_attempt: int,
 ) -> Any:
-    """Retry a transient RPM 429 once with jitter; leave daily quota to fallback."""
+    """Retry one transient 429 or 5xx with jitter; send daily quota to fallback."""
     for retry_index in range(2):
         started = perf_counter()
         try:
             raw = runnable.invoke(prompt)
         except Exception as exc:
-            is_transient_429 = _is_rate_limit(exc) and not _is_daily_quota(exc)
-            if retry_index == 0 and is_transient_429:
+            is_transient = (_is_rate_limit(exc) and not _is_daily_quota(exc)) or _is_server_error(exc)
+            if retry_index == 0 and is_transient:
                 delay = 0.5 + random.uniform(0.0, 0.5)
                 _record_attempt(
                     telemetry, node_name, role, first_attempt + retry_index, started, settings,
-                    "retrying transient rate limit", error=exc, retry_delay_ms=delay * 1000,
+                    "retrying transient provider response", error=exc, retry_delay_ms=delay * 1000,
                 )
                 sleep(delay)
                 continue

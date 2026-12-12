@@ -126,3 +126,31 @@ def test_tool_model_retries_transient_429_once_with_jitter(monkeypatch) -> None:
     assert telemetry[0]["retry_delay_ms"] == 700.0
     assert telemetry[1]["input_tokens"] == 5
     assert telemetry[1]["output_tokens"] == 2
+
+
+def test_tool_model_retries_transient_503_before_fallback(monkeypatch) -> None:
+    class ProviderUnavailable(Exception):
+        status_code = 503
+
+    class FakeRunnable:
+        def __init__(self):
+            self.calls = 0
+
+        def invoke(self, _prompt):
+            self.calls += 1
+            if self.calls == 1:
+                raise ProviderUnavailable("temporarily unavailable")
+            return "ok"
+
+    monkeypatch.setattr(llm, "sleep", lambda _delay: None)
+    monkeypatch.setattr(llm.random, "uniform", lambda *_args: 0.1)
+    runnable = FakeRunnable()
+    response, telemetry = llm.invoke_with_fallback(
+        runnable, None, [], node_name="fetch_agent", settings=_settings(),
+    )
+
+    assert response == "ok"
+    assert runnable.calls == 2
+    assert telemetry[0]["error_class"] == "ProviderUnavailable"
+    assert telemetry[0]["note"] == "retrying transient provider response"
+    assert telemetry[0]["retry_delay_ms"] == 600.0
