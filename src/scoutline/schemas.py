@@ -126,6 +126,15 @@ class FxRateInfo(DescribedModel):
     label: str | None = Field(default=None, description="Rate provider or source label, or reason no FX rate was needed.")
 
 
+class PostingEvidence(DescribedModel):
+    """Minimal posting identity used to make market evidence auditable."""
+
+    posting_id: str = Field(description="Stable source-qualified posting UID used in insight citations.")
+    title: str = Field(description="Job title from the posting supporting the cited finding.")
+    company: str = Field(description="Employer or agency name from the supporting posting.")
+    url: str = Field(description="Source redirect URL for reviewing the supporting posting.")
+
+
 class MarketStats(DescribedModel):
     """Computed market metrics and notes passed to narrative generation."""
 
@@ -134,6 +143,21 @@ class MarketStats(DescribedModel):
     skills: list[SkillStat] = Field(max_length=15, description="Up to 15 most frequently requested normalized skills.")
     data_quality_notes: list[str] = Field(description="Limitations and coverage notes for this dataset.")
     fx_rates_used: FxRateInfo = Field(description="Timestamp and source label for rates applied to salary conversion.")
+    evidence_postings: list[PostingEvidence] = Field(default_factory=list, description="Minimal title, company, and URL evidence ledger for citations in insights.")
+
+
+class PostingSkillExtraction(DescribedModel):
+    """Explicit skills and employer-type hint for one source posting."""
+
+    posting_id: str = Field(description="UID of the input posting, copied exactly.")
+    skills: list[str] = Field(description="Canonical names of skills explicitly present in the supplied snippet.")
+    is_agency_post: bool = Field(description="Whether the posting explicitly identifies a recruitment agency as the poster.")
+
+
+class BatchExtraction(DescribedModel):
+    """Per-posting extraction result for one compact batch."""
+
+    postings: list[PostingSkillExtraction] = Field(description="One extraction entry for each input posting, keyed by its posting UID.")
 
 
 class InsightItem(DescribedModel):

@@ -1,1 +1,1 @@
-"""Scoutline module; implementation will be added in a later task."""
+"""Versioned prompt templates for Scoutline's bounded LLM tasks."""

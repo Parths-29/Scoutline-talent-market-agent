@@ -9,7 +9,14 @@ from datetime import UTC, datetime
 from scoutline.analytics.constants import FX_RATES_LABEL
 from scoutline.analytics.salary_norm import compute_salary_stats, fx_rate_info_timestamp
 from scoutline.analytics.skills import count_skills, extract_dictionary_skills, merge_llm_skills
-from scoutline.schemas import DemandStats, EmployerCount, MarketStats, RawJobPosting, SearchPlan
+from scoutline.schemas import (
+    DemandStats,
+    EmployerCount,
+    MarketStats,
+    PostingEvidence,
+    RawJobPosting,
+    SearchPlan,
+)
 
 _AGENCY_SIGNALS = re.compile(
     r"\b(?:staffing|recruit(?:ment|ing)|talent acquisition|employment agency|consult(?:ing|ancy)|headhunt(?:ing)?)\b",
@@ -134,4 +141,13 @@ def compute_market_stats(
         skills=skills,
         data_quality_notes=quality_notes,
         fx_rates_used={"timestamp": fx_rate_info_timestamp(), "label": FX_RATES_LABEL},
+        evidence_postings=[
+            PostingEvidence(
+                posting_id=posting.uid,
+                title=posting.title,
+                company=posting.company,
+                url=posting.redirect_url,
+            )
+            for posting in postings
+        ],
     )

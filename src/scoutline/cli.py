@@ -64,8 +64,9 @@ def run_interactive(request: str, *, output_dir: Path = Path("outputs")) -> None
         return
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / f"{thread_id}.json").write_text(render_json(brief), encoding="utf-8")
-    (output_dir / f"{thread_id}.md").write_text(render_markdown(brief), encoding="utf-8")
-    print(f"\n{render_markdown(brief)}")
+    market_stats = result.get("market_stats")
+    (output_dir / f"{thread_id}.md").write_text(render_markdown(brief, market_stats), encoding="utf-8")
+    print(f"\n{render_markdown(brief, market_stats)}")
     print(f"\nSaved JSON and Markdown to {output_dir.resolve()}")
 
 

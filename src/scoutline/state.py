@@ -16,6 +16,8 @@ class TelemetryEntry(TypedDict, total=False):
     elapsed_ms: float
     input_tokens: int
     output_tokens: int
+    model: str
+    attempt: int
     note: str
 
 
