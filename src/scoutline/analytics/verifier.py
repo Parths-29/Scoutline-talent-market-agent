@@ -17,7 +17,7 @@ def _numeric_stats(value: Any) -> set[float]:
     if isinstance(value, bool):
         return set()
     if isinstance(value, (int, float)):
-        return {float(value), round(float(value), 2)}
+        return {float(value), round(float(value), 2), float(round(value))}
     if isinstance(value, dict):
         return set().union(*(_numeric_stats(child) for child in value.values())) if value else set()
     if isinstance(value, (list, tuple)):

@@ -11,7 +11,7 @@ from langgraph.errors import NodeError
 from scoutline.analytics.metrics import compute_market_stats
 from scoutline.analytics.skills import extract_dictionary_skills, merge_llm_skills
 from scoutline.config import Settings
-from scoutline.llm import structured_call
+from scoutline.llm import StructuredCallError, structured_call
 from scoutline.prompts.skill_extractor import SKILL_EXTRACTOR_PROMPT
 from scoutline.schemas import BatchExtraction, RawJobPosting
 
@@ -32,19 +32,32 @@ def build_analysis_nodes(settings: Settings) -> dict[str, Any]:
         batch_id = state["batch_id"]
         postings = state["postings"]
         dictionary = {posting.uid: extract_dictionary_skills(posting) for posting in postings}
-        compact = [
-            {"id": posting.uid, "title": posting.title, "snippet": posting.description_snippet[:900]}
-            for posting in postings
-        ]
-        outcome = structured_call(
-            BatchExtraction,
-            [SystemMessage(content=SKILL_EXTRACTOR_PROMPT), HumanMessage(content=str(compact))],
-            node_name=f"analyze_batch:{batch_id}",
-            settings=settings,
-            temperature=0.1,
-        )
+        covered = sum(bool(skills) for skills in dictionary.values()) / max(1, len(postings))
+        mode = settings.llm_skill_extraction
+        use_llm = mode == "on" or (mode == "auto" and covered < 0.70)
+        if mode not in {"auto", "on", "off"}:
+            mode, use_llm = "auto", covered < 0.70
+        outcome = None
+        llm_failed = False
+        if use_llm:
+            compact = [
+                {"id": posting.uid, "title": posting.title, "snippet": posting.description_snippet[:900]}
+                for posting in postings
+            ]
+            try:
+                outcome = structured_call(
+                    BatchExtraction,
+                    [SystemMessage(content=SKILL_EXTRACTOR_PROMPT), HumanMessage(content=str(compact))],
+                    node_name=f"analyze_batch:{batch_id}", settings=settings, temperature=0.1,
+                )
+            except StructuredCallError as exc:
+                outcome_telemetry = [*exc.telemetry]
+                outcome = None
+                llm_failed = True
+        else:
+            outcome_telemetry = []
         allowed = set(dictionary)
-        extracted = {row.posting_id: row for row in outcome.output.postings if row.posting_id in allowed}
+        extracted = {row.posting_id: row for row in outcome.output.postings if row.posting_id in allowed} if outcome else {}
         results = []
         for posting in postings:
             llm_row = extracted.get(posting.uid)
@@ -55,8 +68,13 @@ def build_analysis_nodes(settings: Settings) -> dict[str, Any]:
                 "is_agency_post": llm_row.is_agency_post if llm_row else False,
             })
         return {
-            "batch_extractions": [{"batch_id": batch_id, "status": "ok", "postings": results}],
-            "telemetry": [*outcome.telemetry, {"node": f"analyze_batch:{batch_id}", "elapsed_ms": round((perf_counter() - started) * 1000, 1)}],
+            "batch_extractions": [{"batch_id": batch_id, "status": "error" if llm_failed else "ok",
+                **({"error": "LLM skill extraction failed; dictionary-only evidence was retained."} if llm_failed else {}), "postings": results,
+                "decision": "llm" if outcome else "dictionary-only", "dictionary_coverage": round(covered, 3)}],
+            "telemetry": [*(outcome.telemetry if outcome else outcome_telemetry), {
+                "node": f"analyze_batch:{batch_id}", "elapsed_ms": round((perf_counter() - started) * 1000, 1),
+                "note": f"skill extraction {mode}: {'LLM pass' if outcome else 'dictionary-only'}; dictionary coverage {covered:.0%}",
+            }],
         }
 
     def analyze_batch_error(state: BatchInput, error: NodeError) -> dict[str, Any]:

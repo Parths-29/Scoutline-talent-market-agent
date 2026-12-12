@@ -177,7 +177,7 @@ def _build_test_graph(
         load_settings(env_file=None), gemini_api_key="fake-key", gemini_model="fake-primary",
         gemini_fallback_model="fake-fallback", min_unique_postings=minimum,
         max_broaden_retries=2, max_pages_per_query=1, results_per_page=50,
-        batch_size=batch_size,
+        batch_size=batch_size, llm_max_rpm=6000, llm_skill_extraction="on",
     )
     if checkpoint_path is not None:
         settings = replace(settings, checkpoint_db_path=checkpoint_path)
@@ -319,6 +319,46 @@ def test_failed_brief_repair_keeps_first_draft_and_finishes(monkeypatch) -> None
     assert result["repair_attempts"] == 1
     assert any("Brief repair failed" in note for note in result["market_brief"].run_notes.assumptions_and_caveats)
     assert any("Unresolved brief verification issue" in note for note in result["market_brief"].run_notes.assumptions_and_caveats)
+
+
+def test_brief_model_outage_returns_verified_deterministic_brief(monkeypatch) -> None:
+    from scoutline.analytics.verifier import verify_brief
+    from scoutline.nodes import brief
+
+    def fail_brief(schema, messages, **kwargs):
+        if schema is MarketBrief:
+            raise StructuredCallError("service unavailable", [{"node": "write_brief", "error_class": "GoogleRateLimitError"}])
+        return _fake_structured(schema, messages, **kwargs)
+
+    graph, _provider = _build_test_graph(monkeypatch, [_posting(1), _posting(2)])
+    monkeypatch.setattr(brief, "structured_call", fail_brief)
+    config = {"configurable": {"thread_id": str(uuid.uuid4())}}
+    paused = graph.invoke(_initial("Data Analyst, Bangalore"), config=config)
+    result = _resume_to_completion(graph, paused, config)
+
+    market_brief = result["market_brief"]
+    assert market_brief.run_notes.llm_unavailable is True
+    assert market_brief.llm_unavailable is True
+    assert "Narrative generated without an LLM" in " ".join(market_brief.run_notes.assumptions_and_caveats)
+    assert verify_brief(market_brief, result["market_stats"], {p.uid for p in result["unique_postings"]}) == []
+
+
+def test_deterministic_clarity_and_plan_fallbacks(monkeypatch) -> None:
+    from scoutline.nodes import intake, search
+
+    def fail(*_args, **_kwargs):
+        raise StructuredCallError("service unavailable", [])
+
+    graph, _provider = _build_test_graph(monkeypatch, [_posting(1), _posting(2)])
+    monkeypatch.setattr(intake, "structured_call", fail)
+    monkeypatch.setattr(search, "structured_call", fail)
+    config = {"configurable": {"thread_id": str(uuid.uuid4())}}
+    paused = graph.invoke(_initial("Engineer, Texas"), config=config)
+    assert paused["__interrupt__"][0].value["type"] == "clarification"
+    result = _resume_to_completion(graph, paused, config)
+    assert result["search_plan"].title_variants[0] == "Engineer"
+    assert "assess_clarity" in result["deterministic_fallbacks"]
+    assert "plan_search" in result["deterministic_fallbacks"]
 
 
 def test_vague_answer_stops_clarifying_at_two_rounds(monkeypatch) -> None:

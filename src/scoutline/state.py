@@ -92,3 +92,4 @@ class ScoutState(TypedDict, total=False):
     fetch_errors: Annotated[list[str], add]  # Jobs API errors collected across pages and retries.
     telemetry: Annotated[list[TelemetryEntry], add]  # Per-node elapsed-time and token-use notes for the run.
     run_error: str  # Safe user-facing failure message persisted when a background graph run raises.
+    deterministic_fallbacks: Annotated[list[str], add]  # Nodes that used local deterministic logic after LLM outages.

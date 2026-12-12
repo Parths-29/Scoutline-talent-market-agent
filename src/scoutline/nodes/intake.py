@@ -10,7 +10,7 @@ from langgraph.store.base import BaseStore
 from langgraph.types import interrupt
 
 from scoutline.config import Settings
-from scoutline.llm import structured_call
+from scoutline.llm import StructuredCallError, structured_call
 from scoutline.prompts.clarity_judge import clarity_messages
 from scoutline.schemas import ClarityAssessment
 
@@ -119,18 +119,34 @@ def build_intake_nodes(settings: Settings, store: BaseStore | None = None) -> di
 
     def assess_clarity(state: dict[str, Any]) -> dict[str, Any]:
         """Run the clarity judge and append only its state outputs."""
-        outcome = structured_call(
-            ClarityAssessment,
-            clarity_messages(
-                state.get("raw_request", ""),
-                state.get("clarification_answers", []),
-                state.get("clarification_rounds", 0),
-            ),
-            node_name="assess_clarity",
-            settings=settings,
-            temperature=0,
-        )
-        result = outcome.output
+        telemetry = []
+        try:
+            outcome = structured_call(
+                ClarityAssessment,
+                clarity_messages(state.get("raw_request", ""), state.get("clarification_answers", []), state.get("clarification_rounds", 0)),
+                node_name="assess_clarity", settings=settings, temperature=0,
+            )
+            result = outcome.output
+            telemetry = outcome.telemetry
+        except StructuredCallError as exc:
+            role, location = state.get("role", ""), state.get("location", "")
+            region_only = location.casefold() in {"texas", "california", "united states", "usa", "india", "europe"}
+            vague_role = role.casefold().strip() in {"engineer", "developer", "analyst", "designer"}
+            questions = []
+            if vague_role:
+                questions.append(f"Which kind of {role.lower()} do you need (for example, software, civil, or mechanical)?")
+            if region_only:
+                questions.append(f"Which city or subregion in {location} should the search cover?")
+            rounds = state.get("clarification_rounds", 0)
+            if rounds >= 2:
+                questions = []
+            result = ClarityAssessment(
+                is_clear=not questions, normalized_role=role, normalized_location=location,
+                country_code=state.get("country_code", "US"), questions=questions[:3],
+                reason=("After two clarification rounds, the request is kept as stated because the model service was unavailable."
+                        if rounds >= 2 else "Deterministic ambiguity fallback used because the model service was unavailable."),
+            )
+            telemetry = [*exc.telemetry, {"node": "assess_clarity", "note": "deterministic ambiguity fallback"}]
         currency = state.get("target_currency")
         if not state.get("target_currency_explicit") and not state.get("target_currency_from_store"):
             currency = _default_currency(result.country_code)
@@ -143,7 +159,12 @@ def build_intake_nodes(settings: Settings, store: BaseStore | None = None) -> di
             "target_currency": currency,
             "clarifying_questions": result.questions,
             "questions_asked": result.questions,
-            "telemetry": outcome.telemetry,
+            "telemetry": telemetry,
+            **({"deterministic_fallbacks": ["assess_clarity"]}
+               if result.reason.startswith(("Deterministic ambiguity", "After two clarification")) else {}),
+            **({"assumptions_and_caveats": [*state.get("assumptions_and_caveats", []),
+                "After two clarification rounds without a specific answer, role and location were retained as stated."]}
+               if state.get("clarification_rounds", 0) >= 2 and result.reason.startswith("After two") else {}),
         }
 
     def clarify_with_user(state: dict[str, Any]) -> dict[str, Any]:

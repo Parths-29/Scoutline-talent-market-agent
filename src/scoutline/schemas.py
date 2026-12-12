@@ -218,6 +218,8 @@ class RunNotes(DescribedModel):
     input_tokens: int = Field(default=0, ge=0, description="Total input tokens reported for all model calls in this run.")
     output_tokens: int = Field(default=0, ge=0, description="Total output tokens reported for all model calls in this run.")
     total_tokens: int = Field(default=0, ge=0, description="Total input plus output tokens reported for all model calls in this run.")
+    llm_unavailable: bool = Field(default=False, description="Whether a deterministic narrative was used because language models were unavailable.")
+    deterministic_fallbacks: list[str] = Field(default_factory=list, description="Nodes that used deterministic fallback logic after a model failure.")
 
 
 class MarketBrief(DescribedModel):
@@ -230,4 +232,5 @@ class MarketBrief(DescribedModel):
     recommendations: Recommendations = Field(description="Recommended title, pay range, lead skills, and ad strategy.")
     hiring_outlook: HiringOutlook = Field(description="One hiring difficulty label with a concise explanation.")
     run_notes: RunNotes = Field(description="Audit notes about clarification, data collection, and assumptions.")
+    llm_unavailable: bool = Field(default=False, description="Whether narrative generation used deterministic content because model services were unavailable.")
     generated_at: datetime = Field(description="Timestamp when this brief was generated.")

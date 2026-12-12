@@ -18,7 +18,7 @@ def _numbers(value: Any, key: str = "") -> set[float]:
     if isinstance(value, bool):
         return set()
     if isinstance(value, (int, float)):
-        return {float(value), round(float(value), 2)}
+        return {float(value), round(float(value), 2), float(round(value))}
     if isinstance(value, dict):
         found: set[float] = set()
         for child_key, item in value.items():
