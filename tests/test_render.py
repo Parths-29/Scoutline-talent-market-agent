@@ -65,3 +65,18 @@ def test_markdown_includes_sections_confidence_run_notes_and_cited_posting_detai
     assert "Questions asked: What seniority level?" in markdown
     assert "[Data Analyst 1](https://jobs.example/1) — Example Co 1" in markdown
     assert "Job data provided by Adzuna." in markdown
+
+    no_salary_brief = brief.model_copy(update={
+        "recommendations": brief.recommendations.model_copy(update={
+            "recommended_salary_band": SalaryBand(
+                minimum=None,
+                maximum=None,
+                currency="INR",
+                period="annual",
+                rationale="No pay observations were available.",
+            ),
+        }),
+    })
+    no_salary_markdown = render_markdown(no_salary_brief, stats)
+    assert "**Salary band:** Not available (insufficient salary evidence)" in no_salary_markdown
+    assert "INR 0–0" not in no_salary_markdown

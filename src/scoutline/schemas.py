@@ -172,10 +172,10 @@ class InsightItem(DescribedModel):
 
 
 class SalaryBand(DescribedModel):
-    """Recommended compensation interval with explicit units."""
+    """Recommended compensation interval, or unavailable when evidence is absent."""
 
-    minimum: float = Field(ge=0, description="Recommended lower salary bound.")
-    maximum: float = Field(ge=0, description="Recommended upper salary bound.")
+    minimum: float | None = Field(default=None, ge=0, description="Recommended lower salary bound; null when reliable salary evidence is unavailable.")
+    maximum: float | None = Field(default=None, ge=0, description="Recommended upper salary bound; null when reliable salary evidence is unavailable.")
     currency: str = Field(description="ISO 4217 currency code for the recommended range.")
     period: SalaryPeriod = Field(description="Time unit for the recommended salary range.")
     rationale: str = Field(description="Short explanation tying the range to market evidence and the request.")

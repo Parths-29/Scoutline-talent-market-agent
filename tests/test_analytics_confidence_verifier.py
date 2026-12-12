@@ -136,6 +136,17 @@ def test_verifier_accepts_consistent_brief_and_evidence() -> None:
     assert verify_brief(brief, stats, unique_ids) == []
 
 
+def test_verifier_rejects_salary_numbers_without_market_quartiles() -> None:
+    stats = sample_stats()
+    stats = stats.model_copy(update={
+        "salary": stats.salary.model_copy(update={"p25": None, "p75": None}),
+    })
+
+    problems = verify_brief(sample_brief(), stats, {f"adzuna:{index}" for index in range(50)})
+
+    assert any("without supported market quartiles" in problem for problem in problems)
+
+
 def test_verifier_flags_missing_evidence_excess_count_and_confidence_mismatch() -> None:
     brief = sample_brief()
     brief.insights[0].evidence_ids.append("adzuna:missing")

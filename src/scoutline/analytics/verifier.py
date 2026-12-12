@@ -57,14 +57,16 @@ def verify_brief(
 
     band = brief.recommendations.recommended_salary_band
     if stats.salary.p25 is not None and stats.salary.p75 is not None:
-        if not math.isclose(band.minimum, stats.salary.p25, abs_tol=0.5):
+        if band.minimum is None or not math.isclose(band.minimum, stats.salary.p25, abs_tol=0.5):
             problems.append(
                 f"Recommended salary minimum {band.minimum} does not match market p25 {stats.salary.p25} within rounding."
             )
-        if not math.isclose(band.maximum, stats.salary.p75, abs_tol=0.5):
+        if band.maximum is None or not math.isclose(band.maximum, stats.salary.p75, abs_tol=0.5):
             problems.append(
                 f"Recommended salary maximum {band.maximum} does not match market p75 {stats.salary.p75} within rounding."
             )
+    elif band.minimum is not None or band.maximum is not None:
+        problems.append("A numerical salary band was recommended without supported market quartiles.")
     if band.currency.upper() != stats.salary.currency.upper():
         problems.append(
             f"Recommended salary currency {band.currency} does not match stats currency {stats.salary.currency}."

@@ -57,8 +57,8 @@ def _no_data_brief(state: dict[str, Any]) -> MarketBrief:
         recommendations=Recommendations(
             suggested_job_title=state.get("role", "Role not specified"),
             recommended_salary_band=SalaryBand(
-                minimum=0,
-                maximum=0,
+                minimum=None,
+                maximum=None,
                 currency=stats.salary.currency,
                 period=stats.salary.period,
                 rationale="No market salary observations were available; no pay range can be recommended.",

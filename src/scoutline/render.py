@@ -15,6 +15,11 @@ def render_json(brief: MarketBrief) -> str:
 def render_markdown(brief: MarketBrief, stats: MarketStats) -> str:
     """Render the client brief and a source-linked evidence appendix."""
     salary = brief.recommendations.recommended_salary_band
+    salary_range = (
+        f"{salary.currency} {salary.minimum:,.0f}–{salary.maximum:,.0f} per {salary.period}"
+        if salary.minimum is not None and salary.maximum is not None
+        else "Not available (insufficient salary evidence)"
+    )
     evidence_lookup = {item.posting_id: item for item in stats.evidence_postings}
     confidence_badges = {"High": "🟢 High", "Medium": "🟡 Medium", "Low": "🔴 Low"}
     lines = [
@@ -42,7 +47,7 @@ def render_markdown(brief: MarketBrief, stats: MarketStats) -> str:
     lines.extend([
         "## Recommendations",
         f"- **Suggested title:** {brief.recommendations.suggested_job_title}",
-        f"- **Salary band:** {salary.currency} {salary.minimum:,.0f}–{salary.maximum:,.0f} per {salary.period}",
+        f"- **Salary band:** {salary_range}",
         f"- **Salary rationale:** {salary.rationale}",
         f"- **Skills to lead the job description:** {', '.join(brief.recommendations.top_skills_to_lead_jd)}",
         f"- **Ad strategy:** {brief.recommendations.ad_strategy_tip}",
