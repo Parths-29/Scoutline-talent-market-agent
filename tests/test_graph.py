@@ -265,6 +265,26 @@ def test_failed_skill_batch_is_recorded_without_losing_healthy_batches(monkeypat
     assert result["market_brief"] is not None
 
 
+def test_failed_brief_repair_keeps_first_draft_and_finishes(monkeypatch) -> None:
+    from scoutline.nodes import brief
+
+    def fail_repair(schema, messages, **kwargs):
+        if schema is MarketBrief and any("Repair these verification problems" in str(message.content) for message in messages):
+            raise StructuredCallError("fallback unavailable", [{"node": "write_brief", "note": "failed"}])
+        return _fake_structured(schema, messages, **kwargs)
+
+    graph, _provider = _build_test_graph(monkeypatch, [_posting(1), _posting(2)])
+    monkeypatch.setattr(brief, "structured_call", fail_repair)
+    config = {"configurable": {"thread_id": str(uuid.uuid4())}}
+    paused = graph.invoke(_initial("Data Analyst, Bangalore"), config=config)
+    result = _resume_to_completion(graph, paused, config)
+
+    assert result["market_brief"] is not None
+    assert result["repair_attempts"] == 1
+    assert any("Brief repair failed" in note for note in result["market_brief"].run_notes.assumptions_and_caveats)
+    assert any("Unresolved brief verification issue" in note for note in result["market_brief"].run_notes.assumptions_and_caveats)
+
+
 def test_vague_answer_stops_clarifying_at_two_rounds(monkeypatch) -> None:
     graph, _provider = _build_test_graph(monkeypatch, [_posting(1), _posting(2)])
     config = {"configurable": {"thread_id": str(uuid.uuid4())}}

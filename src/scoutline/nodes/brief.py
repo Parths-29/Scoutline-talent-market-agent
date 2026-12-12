@@ -12,7 +12,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from scoutline.analytics.confidence import confidence_for
 from scoutline.analytics.verifier import verify_brief as check_brief
 from scoutline.config import Settings
-from scoutline.llm import structured_call
+from scoutline.llm import StructuredCallError, structured_call
 from scoutline.prompts.brief_writer import BRIEF_WRITER_PROMPT
 from scoutline.schemas import (
     HiringOutlook,
@@ -132,17 +132,38 @@ def build_brief_nodes(settings: Settings) -> dict[str, Any]:
         }
         message_payload = {"market_stats": stats.model_dump(mode="json"), "run_context": context}
         repair_message = state.get("verification_errors", [])
-        outcome = structured_call(
-            MarketBrief,
-            [
-                SystemMessage(content=BRIEF_WRITER_PROMPT),
-                HumanMessage(content=json.dumps(message_payload, ensure_ascii=False)),
-                *([HumanMessage(content=f"Repair these verification problems without changing unsupported numbers: {repair_message}")] if repair_message else []),
-            ],
-            node_name="write_brief",
-            settings=settings,
-            temperature=0.1,
-        )
+        try:
+            outcome = structured_call(
+                MarketBrief,
+                [
+                    SystemMessage(content=BRIEF_WRITER_PROMPT),
+                    HumanMessage(content=json.dumps(message_payload, ensure_ascii=False)),
+                    *([HumanMessage(content=f"Repair these verification problems without changing unsupported numbers: {repair_message}")] if repair_message else []),
+                ],
+                node_name="write_brief",
+                settings=settings,
+                temperature=0.1,
+            )
+        except StructuredCallError as exc:
+            # If the one repair draft fails, retain the already validated first
+            # draft. The verifier will attach the unresolved issues as caveats.
+            previous = state.get("market_brief")
+            if not repair_message or previous is None:
+                raise
+            notes = previous.run_notes.model_copy(update={
+                "assumptions_and_caveats": list(dict.fromkeys([
+                    *previous.run_notes.assumptions_and_caveats,
+                    f"Brief repair failed after structured-output fallback: {exc}",
+                ])),
+            })
+            return {
+                "market_brief": previous.model_copy(update={"run_notes": notes}),
+                "repair_attempts": max(1, state.get("repair_attempts", 0)),
+                "telemetry": [
+                    *exc.telemetry,
+                    {"node": "write_brief", "elapsed_ms": round((perf_counter() - started) * 1000, 1), "note": "repair failed; retained prior draft"},
+                ],
+            }
         brief = outcome.output
         telemetry_history = [*state.get("telemetry", []), *outcome.telemetry]
         model_names = list(dict.fromkeys(entry["model"] for entry in telemetry_history if entry.get("model")))
