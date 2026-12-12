@@ -30,6 +30,15 @@ python -m scoutline.cli "Data Analyst, Bangalore"
 
 The CLI pauses for clarifying answers when needed, presents the proposed search plan for approval, and prints progress by node. It writes `<thread-id>.json` and `<thread-id>.md` under `outputs/` by default. Use `--thread-id` to resume an existing run, `--auto-approve-plan` for non-interactive sample runs, or `--json-out PATH` and `--md-out PATH` to set output files. Before generating live sample artifacts, run `python scripts/preflight.py` and require `Gemini primary call` to pass; do not use degraded runs as samples.
 
+## Running scripts
+
+Scripts in `scripts/` resolve the project `src/` directory and `.env` from their
+own file location, so they can be launched from another working directory.
+For development, install the project once with `python -m pip install -e .`;
+then run a script with `python C:\path\to\scoutline\scripts\preflight.py`.
+Most scripts need the project dependencies installed; live checks may also use
+the credentials configured in the project `.env`.
+
 ## Run the web app
 
 Build the frontend, then start FastAPI from the repository root. FastAPI serves the built single-page app at `/` and the API from the same origin:

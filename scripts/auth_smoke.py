@@ -5,14 +5,19 @@ from __future__ import annotations
 import getpass
 import logging
 import os
+import sys
 import time
+from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi.testclient import TestClient
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+load_dotenv(ROOT / ".env", override=False)
+
 
 def main() -> int:
-    load_dotenv(".env", override=False)
     required = ("MONGODB_URI", "SESSION_SECRET", "GEMINI_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY")
     missing = [name for name in required if not os.getenv(name, "").strip()]
     if missing:

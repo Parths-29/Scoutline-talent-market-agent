@@ -9,12 +9,18 @@ from __future__ import annotations
 import json
 import os
 import random
+import sys
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import httpx
 from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+load_dotenv(ROOT / ".env", override=False)
 
 API_ROOT = "https://api.adzuna.com/v1/api/jobs"
 RESULTS_PER_PAGE = 50
@@ -50,7 +56,6 @@ def _safe_parameters(params: dict[str, Any]) -> dict[str, Any]:
 
 def probe() -> list[ProbeResult]:
     """Fetch one matrix of bounded page probes and print request-level evidence."""
-    load_dotenv(override=False)
     app_id, app_key = os.getenv("ADZUNA_APP_ID", ""), os.getenv("ADZUNA_APP_KEY", "")
     if not app_id or not app_key:
         raise SystemExit("Set ADZUNA_APP_ID and ADZUNA_APP_KEY in .env before probing.")
