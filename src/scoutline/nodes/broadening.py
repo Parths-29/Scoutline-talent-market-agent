@@ -9,8 +9,12 @@ from scoutline.schemas import SearchPlan
 
 _COUNTRY_NAMES = {"AU": "Australia", "CA": "Canada", "GB": "United Kingdom", "IN": "India", "SG": "Singapore", "US": "United States"}
 _CITY_REGIONS = {
-    ("IN", "bangalore"): "India",
-    ("IN", "bengaluru"): "India",
+    ("IN", "bangalore"): "Karnataka, India",
+    ("IN", "bengaluru"): "Karnataka, India",
+    ("IN", "bangalore, karnataka"): "Karnataka, India",
+    ("IN", "bengaluru, karnataka"): "Karnataka, India",
+    ("IN", "bangalore, india"): "Karnataka, India",
+    ("IN", "bengaluru, india"): "Karnataka, India",
     ("US", "austin"): "Texas, United States",
     ("US", "seattle"): "Washington, United States",
     ("US", "san francisco"): "California, United States",
@@ -67,6 +71,7 @@ def build_broadening_node() -> Any:
         return {
             "search_plan": plan,
             "search_attempts": step,
+            "search_pass_complete": False,
             "broadening_notes": [note],
             "broadening_steps_taken": [*state.get("broadening_steps_taken", []), note],
             "telemetry": [{"node": "broaden_plan", "elapsed_ms": round((perf_counter() - started) * 1000, 1), "note": note}],

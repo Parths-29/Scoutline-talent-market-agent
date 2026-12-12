@@ -51,6 +51,7 @@ def build_graph(
         results_per_page=min(configured.results_per_page, 50),
         max_total_raw_postings=300,
         max_pages_per_query=configured.max_pages_per_query,
+        max_source_calls=configured.max_job_source_calls,
     )
     nodes = build_nodes(configured, tool, store=store)
     builder = StateGraph(ScoutState)

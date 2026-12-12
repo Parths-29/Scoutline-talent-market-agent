@@ -9,12 +9,13 @@ from typing import Any
 import httpx
 import pytest
 
-from scoutline.schemas import RawJobPosting
+from scoutline.schemas import RawJobPosting, SearchPlan
 from scoutline.tools.jobs_api import (
     AdzunaAdapter,
     JobSourceError,
     JobSourceRouter,
     build_search_jobs_tool,
+    normalize_adzuna_location,
     parse_adzuna_record,
     strip_snippet,
 )
@@ -178,8 +179,8 @@ def test_search_jobs_tool_returns_summary_and_writes_full_records_to_state() -> 
     assert command.update["raw_postings"][0].uid == "adzuna:a1"
     message = command.update["fetch_messages"][0]
     assert message.tool_call_id == "tool-123"
-    assert "Fetched 1 postings" in message.content
-    assert "Page providers: 1: adzuna" in message.content
+    assert "Fetched 1 new postings" in message.content
+    assert "Adzuna calls: 1" in message.content
     assert "Engineer a1" in message.content
     assert "Austin" not in message.content
 
@@ -199,7 +200,8 @@ def test_search_jobs_tool_respects_total_run_cap() -> None:
 
     assert calls == [1]
     assert len(command.update["raw_postings"]) == 3
-    assert "limit reached" in (command.update["fetch_errors"][-1] if command.update["fetch_errors"] else "")
+    assert "raw-posting cap reached" in command.update["fetch_errors"][-1]
+    assert command.update["source_api_calls"] == 1
 
 
 def test_real_probe_fixtures_have_adzuna_response_shape_when_available() -> None:
@@ -228,3 +230,67 @@ def test_real_probe_fixtures_have_adzuna_response_shape_when_available() -> None
     assert len(us["results"]) == 50
     assert sum(row.get("salary_min") is not None and row.get("salary_max") is not None for row in us["results"]) == 50
     assert sum(str(row.get("salary_is_predicted")) == "1" for row in us["results"]) == 44
+
+
+def test_adzuna_location_aliases_preserve_region_scope() -> None:
+    assert normalize_adzuna_location("Bangalore", "in") == "Bengaluru"
+    assert normalize_adzuna_location("Bengaluru", "in") == "Bengaluru"
+    assert normalize_adzuna_location("Bangalore, Karnataka", "in") == "Bengaluru, Karnataka"
+    assert normalize_adzuna_location("Austin", "us") == "Austin, Texas"
+    assert normalize_adzuna_location("Texas", "us") == "Texas"
+
+
+def test_tool_pages_all_approved_variants_until_target_is_met() -> None:
+    calls: list[tuple[str, int, str]] = []
+
+    class PagingProvider:
+        name = "adzuna"
+
+        def search(self, query, location, country_code, page, results_per_page, max_age_days):
+            calls.append((query, page, location))
+            return [sample_posting(f"{query}-{page}")]
+
+    plan = SearchPlan(
+        title_variants=["Software Engineer", "Software Developer", "Application Engineer"],
+        location="Austin", country_code="US", exclude_terms=[], seniority=None,
+        work_mode="unknown", max_age_days=30, target_postings=5, pages_per_query=3,
+        rationale="The titles are close role synonyms.",
+    )
+    tool = build_search_jobs_tool(JobSourceRouter(PagingProvider()), results_per_page=10, max_pages_per_query=3)
+    command = tool.func(
+        "Software Engineer", "Austin", "US", pages=1, search_plan=plan,
+        search_attempts=0, searched_query_keys=[], source_api_calls=0,
+    )
+
+    assert calls == [
+        ("Software Engineer", 1, "Austin, Texas"),
+        ("Software Developer", 1, "Austin, Texas"),
+        ("Application Engineer", 1, "Austin, Texas"),
+        ("Software Engineer", 2, "Austin, Texas"),
+        ("Software Developer", 2, "Austin, Texas"),
+        ("Application Engineer", 2, "Austin, Texas"),
+    ]
+    assert len(command.update["raw_postings"]) == 6
+    assert command.update["source_api_calls"] == 6
+    assert command.update["search_pass_complete"] is True
+
+
+def test_tool_stops_each_query_on_first_empty_page() -> None:
+    calls: list[tuple[str, int]] = []
+
+    class EmptyProvider:
+        name = "adzuna"
+
+        def search(self, query, location, country_code, page, results_per_page, max_age_days):
+            calls.append((query, page))
+            return []
+
+    plan = SearchPlan(
+        title_variants=["Data Analyst", "Data Analytics Specialist", "BI Analyst"],
+        location="Bengaluru", country_code="IN", exclude_terms=[], seniority=None,
+        work_mode="unknown", max_age_days=30, target_postings=50, pages_per_query=3,
+        rationale="The titles are synonyms.",
+    )
+    tool = build_search_jobs_tool(JobSourceRouter(EmptyProvider()), max_pages_per_query=3)
+    tool.func("Data Analyst", "Bengaluru", "IN", search_plan=plan)
+    assert calls == [(title, 1) for title in plan.title_variants]

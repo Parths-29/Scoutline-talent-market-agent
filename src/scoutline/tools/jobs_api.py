@@ -18,11 +18,45 @@ from langgraph.prebuilt import InjectedState
 from langgraph.types import Command
 from pydantic import BaseModel, Field
 
-from scoutline.schemas import RawJobPosting
+from scoutline.schemas import RawJobPosting, SearchPlan
 
 
 class JobSourceError(RuntimeError):
     """Raised when a job-board request cannot produce a usable page."""
+
+
+class ApiCallBudget:
+    """Thread-local-to-a-run counter that stops before issuing an over-budget request."""
+
+    def __init__(self, limit: int) -> None:
+        self.limit = max(0, limit)
+        self.used = 0
+        self.adzuna_used = 0
+
+    def consume(self, provider: str = "") -> None:
+        """Count one outgoing provider request or fail before network I/O."""
+        if self.used >= self.limit:
+            raise JobSourceError(f"Provider call limit reached ({self.limit}); remaining searches were skipped.")
+        self.used += 1
+        if provider.casefold() == "adzuna":
+            self.adzuna_used += 1
+
+
+def normalize_adzuna_location(location: str, country_code: str) -> str:
+    """Normalize common spelling aliases while preserving specific city/region scope."""
+    cleaned = " ".join(location.strip().split())
+    key = cleaned.casefold().replace(" ", "")
+    country = country_code.upper()
+    aliases = {
+        ("IN", "bangalore"): "Bengaluru",
+        ("IN", "bengaluru"): "Bengaluru",
+        ("IN", "bangalore,karnataka"): "Bengaluru, Karnataka",
+        ("IN", "bengaluru,karnataka"): "Bengaluru, Karnataka",
+        ("IN", "bangalore,india"): "Bengaluru, Karnataka",
+        ("IN", "bengaluru,india"): "Bengaluru, Karnataka",
+        ("US", "austin"): "Austin, Texas",
+    }
+    return aliases.get((country, key), cleaned)
 
 
 class JobBoardProvider(Protocol):
@@ -127,6 +161,7 @@ class AdzunaAdapter:
         self.max_attempts = max(1, min(max_attempts, 3))
         self._sleep = sleep
         self._jitter = jitter
+        self.last_call_count = 0
 
     def search(
         self,
@@ -135,24 +170,32 @@ class AdzunaAdapter:
         country_code: str,
         page: int,
         results_per_page: int,
-        max_age_days: int,
+        max_age_days: int | None,
+        *,
+        call_budget: ApiCallBudget | None = None,
     ) -> list[RawJobPosting]:
         """Fetch and normalize one Adzuna result page."""
         if not self.app_id or not self.app_key:
             raise JobSourceError("Adzuna credentials are missing; set ADZUNA_APP_ID and ADZUNA_APP_KEY.")
         url = f"{self.API_ROOT}/{country_code.lower()}/search/{page}"
+        location = normalize_adzuna_location(location, country_code)
         params = {
             "app_id": self.app_id,
             "app_key": self.app_key,
             "what": query,
             "where": location,
             "results_per_page": min(max(1, results_per_page), 50),
-            "max_days_old": max(1, max_age_days),
             "content-type": "application/json",
         }
+        if max_age_days is not None:
+            params["max_days_old"] = max(1, max_age_days)
         last_problem = "unknown response"
+        self.last_call_count = 0
         for attempt in range(self.max_attempts):
             try:
+                if call_budget is not None:
+                    call_budget.consume("adzuna")
+                self.last_call_count += 1
                 response = self.client.get(url, params=params)
             except httpx.RequestError as exc:
                 last_problem = f"network error ({type(exc).__name__})"
@@ -250,6 +293,9 @@ class PageFetchResult:
     postings: list[RawJobPosting] = field(default_factory=list)
     provider: str | None = None
     error: str | None = None
+    adzuna_calls: int = 0
+    provider_calls: int = 0
+    total_count: int | None = None
 
 
 class JobSourceRouter:
@@ -266,25 +312,62 @@ class JobSourceRouter:
         country_code: str,
         page: int,
         results_per_page: int,
-        max_age_days: int,
+        max_age_days: int | None,
+        *,
+        call_budget: ApiCallBudget | None = None,
     ) -> PageFetchResult:
         """Try Adzuna, then an eligible fallback, recording which provider served the page."""
         errors: list[str] = []
         providers = [self.adzuna]
         if self.jooble is not None and country_code.lower() == "us":
             providers.append(self.jooble)
+        total_provider_calls = 0
+        total_adzuna_calls = 0
         for provider in providers:
+            before = call_budget.used if call_budget else 0
+            before_adzuna = call_budget.adzuna_used if call_budget else 0
             try:
-                postings = provider.search(query, location, country_code, page, results_per_page, max_age_days)
+                if isinstance(provider, AdzunaAdapter):
+                    postings = provider.search(
+                        query, location, country_code, page, results_per_page, max_age_days,
+                        call_budget=call_budget,
+                    )
+                else:
+                    if call_budget is not None:
+                        call_budget.consume(provider.name)
+                    postings = provider.search(query, location, country_code, page, results_per_page, max_age_days or 365)
             except JobSourceError as exc:
+                used = (call_budget.used - before) if call_budget else 1
+                adzuna_used = (call_budget.adzuna_used - before_adzuna) if call_budget else (
+                    getattr(provider, "last_call_count", 0) if provider is self.adzuna else 0
+                )
+                total_provider_calls += used
+                total_adzuna_calls += adzuna_used
                 errors.append(f"{provider.name}: {exc}")
+                if "call limit reached" in str(exc).casefold():
+                    return PageFetchResult(
+                        page=page, error="; ".join(errors), adzuna_calls=total_adzuna_calls,
+                        provider_calls=total_provider_calls,
+                    )
                 continue
+            used = (call_budget.used - before) if call_budget else 1
+            adzuna_used = (call_budget.adzuna_used - before_adzuna) if call_budget else (
+                getattr(provider, "last_call_count", 0) if provider is self.adzuna else 0
+            )
+            total_provider_calls += used
+            total_adzuna_calls += adzuna_used
             if postings:
-                return PageFetchResult(page=page, postings=postings, provider=provider.name, error="; ".join(errors) or None)
+                return PageFetchResult(
+                    page=page, postings=postings, provider=provider.name, error="; ".join(errors) or None,
+                    adzuna_calls=total_adzuna_calls, provider_calls=total_provider_calls,
+                )
             errors.append(f"{provider.name}: returned zero results")
         if errors and all("returned zero results" not in error for error in errors):
             raise JobSourceError("No job source could serve the page: " + "; ".join(errors))
-        return PageFetchResult(page=page, error="; ".join(errors) or "No eligible provider returned results.")
+        return PageFetchResult(
+            page=page, error="; ".join(errors) or "No eligible provider returned results.",
+            adzuna_calls=total_adzuna_calls, provider_calls=total_provider_calls,
+        )
 
     def search_pages(
         self,
@@ -293,9 +376,10 @@ class JobSourceRouter:
         country_code: str,
         pages: int,
         results_per_page: int,
-        max_age_days: int,
+        max_age_days: int | None,
         *,
         remaining_cap: int = 300,
+        call_budget: ApiCallBudget | None = None,
     ) -> list[PageFetchResult]:
         """Fetch pages in order and keep earlier results if a later page fails."""
         outcomes: list[PageFetchResult] = []
@@ -305,7 +389,10 @@ class JobSourceRouter:
                 outcomes.append(PageFetchResult(page=page, error="Run posting limit reached; remaining pages were skipped."))
                 break
             try:
-                result = self.search_page(query, location, country_code, page, min(results_per_page, remaining), max_age_days)
+                result = self.search_page(
+                    query, location, country_code, page, min(results_per_page, remaining), max_age_days,
+                    call_budget=call_budget,
+                )
             except JobSourceError as exc:
                 outcomes.append(PageFetchResult(page=page, error=str(exc)))
                 if not any(item.postings for item in outcomes):
@@ -313,7 +400,7 @@ class JobSourceRouter:
                 break
             outcomes.append(result)
             remaining -= len(result.postings)
-            if result.error and not result.postings and any(item.postings for item in outcomes):
+            if not result.postings:
                 break
         return outcomes
 
@@ -324,7 +411,7 @@ class SearchJobsArgs(BaseModel):
     query: str = Field(description="Job title or concise role keyword phrase.")
     location: str = Field(description="City, region, or country-level location to search.")
     country_code: str = Field(description="ISO 3166-1 alpha-2 country code, such as in or us.")
-    pages: int = Field(default=1, ge=1, le=5, description="Number of result pages to request (maximum 5).")
+    pages: int = Field(default=1, ge=1, le=5, description="Advisory only; Python uses the approved plan's page limit.")
     max_age_days: int = Field(default=30, ge=1, le=365, description="Maximum age of a posting in days.")
 
 
@@ -334,6 +421,7 @@ def build_search_jobs_tool(
     results_per_page: int = 50,
     max_total_raw_postings: int = 300,
     max_pages_per_query: int = 5,
+    max_source_calls: int = 40,
 ):
     """Create the model-callable tool with an injectable router for testing."""
     if router is None:
@@ -351,46 +439,118 @@ def build_search_jobs_tool(
         max_age_days: int = 30,
         tool_call_id: Annotated[str, InjectedToolCallId] = "",
         raw_postings: Annotated[list[RawJobPosting] | None, InjectedState("raw_postings")] = None,
+        search_plan: Annotated[SearchPlan | None, InjectedState("search_plan")] = None,
+        search_attempts: Annotated[int, InjectedState("search_attempts")] = 0,
+        searched_query_keys: Annotated[list[str] | None, InjectedState("searched_query_keys")] = None,
+        source_api_calls: Annotated[int, InjectedState("source_api_calls")] = 0,
     ) -> Command:
         """Search job boards for recent role postings.
 
-        Returns a brief count, provider list, sample titles, and any fetch errors.
-        Full posting records are stored in graph state and are not sent in this text.
+        The model decides when to search. Python then searches every approved title
+        variant, pages deterministically up to the approved/configured limit, and
+        stores full records in state. Only a compact count and sample-title summary
+        is returned to the model; raw posting JSON never enters its context.
         """
+        started = time.perf_counter()
         raw_postings = raw_postings or []
+        plan = search_plan
+        planned_queries = plan.title_variants if plan else [query]
+        planned_location = plan.location if plan else location
+        planned_country = plan.country_code if plan else country_code
+        planned_age = plan.max_age_days if plan else max_age_days
+        page_limit = min(max_pages_per_query, plan.pages_per_query if plan else pages)
+        location_variants = getattr(plan, "location_variants", []) if plan else []
+        locations = list(dict.fromkeys([planned_location, *location_variants]))
+        completed_keys = set(searched_query_keys or [])
+        pass_prefix = f"{search_attempts}:"
+        todo = [
+            (variant, normalize_adzuna_location(place, planned_country))
+            for place in locations for variant in planned_queries
+            if f"{pass_prefix}{variant.casefold()}|{normalize_adzuna_location(place, planned_country).casefold()}" not in completed_keys
+        ]
         available = max(0, max_total_raw_postings - len(raw_postings))
-        try:
-            outcomes = router.search_pages(
-                query,
-                location,
-                country_code,
-            min(pages, max_pages_per_query),
-                results_per_page,
-                max_age_days,
-                remaining_cap=available,
-            )
-        except JobSourceError as exc:
-            # Preserve a concise source failure in state instead of making the tool loop lose it.
-            outcomes = []
-            errors = [str(exc)]
-        else:
-            errors = [outcome.error for outcome in outcomes if outcome.error]
-        postings = [posting for outcome in outcomes for posting in outcome.postings]
+        budget = ApiCallBudget(max_source_calls - source_api_calls)
+        outcomes: list[PageFetchResult] = []
+        errors: list[str] = []
+        postings: list[RawJobPosting] = []
+        known_uids = {posting.uid for posting in raw_postings}
+        exhausted: set[tuple[str, str]] = set()
+        stop_reason = "target postings reached"
+        # Always issue page one for every approved query/location pair; later
+        # rounds stop once the target is met, a page is empty, or a cap is hit.
+        for page in range(1, page_limit + 1):
+            for variant, place in todo:
+                combo = (variant, place)
+                if combo in exhausted:
+                    continue
+                if available <= 0:
+                    stop_reason = "raw-posting cap reached"
+                    break
+                if budget.used >= budget.limit:
+                    stop_reason = "provider call cap reached"
+                    break
+                try:
+                    outcome = router.search_page(
+                        variant, place, planned_country, page,
+                        min(results_per_page, available), planned_age, call_budget=budget,
+                    )
+                except JobSourceError as exc:
+                    errors.append(str(exc))
+                    exhausted.add(combo)
+                    continue
+                outcomes.append(outcome)
+                if outcome.error:
+                    errors.append(outcome.error)
+                if not outcome.postings:
+                    exhausted.add(combo)
+                    continue
+                for posting in outcome.postings:
+                    if posting.uid not in known_uids and len(postings) < available:
+                        postings.append(posting)
+                        known_uids.add(posting.uid)
+                available = max_total_raw_postings - len(raw_postings) - len(postings)
+            # Page one is fanned out across all planned variants before testing
+            # the target, so a large first query cannot starve the other titles.
+            total_unique_raw = len(known_uids)
+            if stop_reason in {"raw-posting cap reached", "provider call cap reached"}:
+                break
+            if total_unique_raw >= (plan.target_postings if plan else 50):
+                stop_reason = "target postings reached"
+                break
+            if page >= page_limit:
+                stop_reason = "approved/configured page limit reached"
+                break
+            if len(exhausted) == len(todo):
+                stop_reason = "all queries returned empty pages"
+                break
+        if stop_reason in {"raw-posting cap reached", "provider call cap reached"}:
+            errors.append(f"{stop_reason}; remaining approved searches were skipped.")
+        completed = [f"{pass_prefix}{variant.casefold()}|{place.casefold()}" for variant, place in todo]
+        errors = list(dict.fromkeys(errors))
         providers = list(dict.fromkeys(outcome.provider for outcome in outcomes if outcome.provider))
         titles = list(dict.fromkeys(posting.title for posting in postings))[:4]
-        page_providers = ", ".join(
-            f"{outcome.page}: {outcome.provider or 'none'}" for outcome in outcomes
-        ) or "none"
+        adzuna_calls = budget.adzuna_used
         summary = (
-            f"Fetched {len(postings)} postings. Providers: {', '.join(providers) or 'none'}. "
-            f"Page providers: {page_providers}. "
+            f"Fetched {len(postings)} new postings across {len(outcomes)} page calls. "
+            f"Adzuna calls: {adzuna_calls}; "
+            f"providers: {', '.join(providers) or 'none'}. "
             f"Sample titles: {', '.join(titles) or 'none'}. "
+            f"Paging stopped because {stop_reason}. "
             f"Errors: {'; '.join(errors) if errors else 'none'}."
         )
         return Command(
             update={
                 "raw_postings": postings,
                 "fetch_errors": errors,
+                "searched_query_keys": completed,
+                "search_pass_complete": True,
+                "source_api_calls": budget.used,
+                "adzuna_calls": adzuna_calls,
+                "telemetry": [{
+                    "node": "search_jobs",
+                    "elapsed_ms": round((time.perf_counter() - started) * 1000, 1),
+                    "note": f"adzuna_calls={adzuna_calls}; provider_calls={budget.used}; stop={stop_reason}",
+                }],
                 "fetch_messages": [ToolMessage(content=summary, tool_call_id=tool_call_id)],
             }
         )

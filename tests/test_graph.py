@@ -64,9 +64,11 @@ class _Provider:
     def __init__(self, postings: list[RawJobPosting]):
         self.postings = postings
         self.calls = 0
+        self.searches = []
 
     def search(self, query, location, country_code, page, results_per_page, max_age_days):
         self.calls += 1
+        self.searches.append((query, location, country_code, page, max_age_days))
         return self.postings[:results_per_page]
 
 
@@ -265,7 +267,9 @@ def test_thin_data_broadens_exactly_twice_and_continues(monkeypatch) -> None:
 
     assert result["search_attempts"] == 2
     assert len(result["broadening_steps_taken"]) == 2
-    assert provider.calls == 3
+    assert provider.calls > 3
+    assert any("jobs" in query.casefold() for query, *_ in provider.searches)
+    assert any(location == "Karnataka, India" for _, location, *_ in provider.searches)
     assert result["market_brief"] is not None
 
 
@@ -276,7 +280,8 @@ def test_zero_results_make_a_low_confidence_brief_after_two_broadenings(monkeypa
     result = _resume_to_completion(graph, paused, config)
 
     assert result["search_attempts"] == 2
-    assert provider.calls == 3
+    assert provider.calls > 3
+    assert any(location == "Karnataka, India" for _, location, *_ in provider.searches)
     assert result["market_stats"].demand.total_relevant == 0
     assert all(item.confidence == "Low" for item in result["market_brief"].insights)
     assert "cannot be assessed" in result["market_brief"].summary

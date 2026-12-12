@@ -40,6 +40,13 @@ def test_dedupe_route_broadens_then_sends_postings_in_bounded_batches() -> None:
     assert route_after_dedupe({"unique_postings": [], "search_attempts": 2}, settings) == "compute_stats"
 
 
+def test_default_minimum_unique_threshold_of_15_controls_broadening() -> None:
+    settings = replace(load_settings(env_file=None), max_broaden_retries=2)
+    assert settings.min_unique_postings == 15
+    assert route_after_dedupe({"unique_postings": [object()] * 14, "search_attempts": 0}, settings) == "broaden_plan"
+    assert isinstance(route_after_dedupe({"unique_postings": [object()] * 15, "search_attempts": 0}, settings), list)
+
+
 def test_other_routes_bound_tool_loop_and_brief_repair() -> None:
     assert route_after_fetch_agent({"fetch_messages": [AIMessage(content="done")]}) == "dedupe_and_evaluate"
     assert route_after_fetch_agent({"fetch_messages": [AIMessage(content="", tool_calls=[{"name": "search_jobs", "args": {}, "id": "c1"}])], "fetch_tool_rounds": 1}) == "tools"
@@ -53,5 +60,5 @@ def test_plan_broadening_uses_two_fixed_stages() -> None:
     assert first.seniority is None and first.work_mode == "any"
     assert len(first.title_variants) >= 2
     assert "Step 1" in note_one
-    assert second.location == "India" and second.max_age_days == 60
+    assert second.location == "Karnataka, India" and second.max_age_days == 60
     assert "Step 2" in note_two

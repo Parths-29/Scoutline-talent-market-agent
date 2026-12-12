@@ -19,6 +19,11 @@ class TelemetryEntry(TypedDict, total=False):
     model: str
     attempt: int
     note: str
+    error_class: str
+    error_message: str
+    retry_delay_ms: float
+    malformed_response_prefix: str
+    total_tokens: int
 
 
 def merge_postings(
@@ -65,6 +70,10 @@ class ScoutState(TypedDict, total=False):
     plan_edited_by_user: bool  # Whether the human changed any search-plan fields.
     search_attempts: int  # Number of search passes already performed, including broadened passes.
     broadening_notes: Annotated[list[str], add]  # Search expansions appended as attempts broaden.
+    searched_query_keys: Annotated[list[str], add]  # Title/location pairs attempted in each bounded search pass.
+    search_pass_complete: bool  # Whether Python finished all required title variants for the current plan.
+    source_api_calls: Annotated[int, add]  # Count of provider HTTP calls used across this run.
+    adzuna_calls: Annotated[int, add]  # Count of Adzuna HTTP calls, including retry attempts.
 
     fetch_messages: Annotated[list[AnyMessage], add_messages]  # Conversation/tool history for the jobs-tool loop.
     fetch_tool_rounds: int  # Number of model/tool turns used to collect postings in this run.

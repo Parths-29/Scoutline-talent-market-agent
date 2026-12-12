@@ -21,6 +21,7 @@ class Settings:
     store_db_path: Path
     max_pages_per_query: int
     results_per_page: int
+    max_job_source_calls: int
     batch_size: int
     min_unique_postings: int
     max_broaden_retries: int
@@ -57,6 +58,7 @@ def load_settings(env_file: str | Path | None = ".env") -> Settings:
         store_db_path=Path(os.getenv("STORE_DB_PATH", "data/store.db")),
         max_pages_per_query=_positive_int("MAX_PAGES_PER_QUERY", 3),
         results_per_page=_positive_int("RESULTS_PER_PAGE", 50),
+        max_job_source_calls=_positive_int("MAX_JOB_SOURCE_CALLS", 40),
         batch_size=_positive_int("BATCH_SIZE", 50),
         min_unique_postings=_positive_int("MIN_UNIQUE_POSTINGS", 10),
         max_broaden_retries=_positive_int("MAX_BROADEN_RETRIES", 2, allow_zero=True),

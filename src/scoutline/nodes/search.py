@@ -12,10 +12,11 @@ from langgraph.types import interrupt
 from pydantic import ValidationError
 
 from scoutline.config import Settings
-from scoutline.llm import get_llm, structured_call
+from scoutline.llm import ModelInvocationError, get_llm, invoke_with_fallback, structured_call
 from scoutline.nodes.routing import MAX_FETCH_TOOL_TURNS
 from scoutline.prompts.search_planner import SEARCH_PLANNER_PROMPT
 from scoutline.schemas import SearchPlan
+from scoutline.tools.jobs_api import normalize_adzuna_location
 
 
 def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, Any]:
@@ -52,16 +53,26 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
             settings=settings,
             temperature=0.1,
         )
+        source_location = state.get("location") or outcome.output.location
+        normalized_location = normalize_adzuna_location(source_location, state.get("country_code", outcome.output.country_code))
+        assumptions = list(state.get("assumptions_and_caveats", []))
+        if normalized_location.casefold() != source_location.casefold():
+            assumptions.append(
+                f"Search location normalized from {source_location} to {normalized_location} for Adzuna; the original request is retained."
+            )
         plan = outcome.output.model_copy(update={
-            "location": state.get("location") or outcome.output.location,
+            "location": normalized_location,
             "country_code": (state.get("country_code") or outcome.output.country_code).upper(),
             "seniority": state.get("seniority") or outcome.output.seniority,
             "work_mode": state.get("work_mode", "unknown"),
-            "pages_per_query": min(outcome.output.pages_per_query, settings.max_pages_per_query),
+            # Paging is deterministic Python policy; the planner cannot reduce it
+            # to one page. The human can still approve a smaller plan limit.
+            "pages_per_query": settings.max_pages_per_query,
         })
         return {
             "search_plan": plan,
             "plan_approved": False,
+            "assumptions_and_caveats": assumptions,
             "telemetry": [*outcome.telemetry, {"node": "plan_search", "elapsed_ms": round((perf_counter() - started) * 1000, 1)}],
         }
 
@@ -90,6 +101,15 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
                     caveats.append("The edited search plan was invalid, so the original proposed plan was retained.")
         else:
             approved = response is True or str(response).strip().casefold() in {"yes", "approve", "approved", "true"}
+        normalized = normalize_adzuna_location(edited_plan.location, edited_plan.country_code)
+        if normalized.casefold() != edited_plan.location.casefold():
+            caveats.append(
+                f"Approved search location normalized from {edited_plan.location} to {normalized} for Adzuna; the original request is retained."
+            )
+            edited_plan = edited_plan.model_copy(update={"location": normalized})
+        edited_plan = edited_plan.model_copy(update={
+            "pages_per_query": min(edited_plan.pages_per_query, settings.max_pages_per_query),
+        })
         return {
             "search_plan": edited_plan,
             "plan_approved": approved,
@@ -99,8 +119,20 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
 
     def fetch_agent(state: dict[str, Any]) -> dict[str, Any]:
         """Ask the model for one next tool call, stopping after a fixed turn limit."""
-        started = perf_counter()
         turn = state.get("fetch_tool_rounds", 0)
+        if state.get("search_pass_complete"):
+            return {
+                "fetch_messages": [AIMessage(content="All approved title variants and required pages have been searched.")],
+            }
+        if state.get("source_api_calls", 0) >= settings.max_job_source_calls:
+            return {
+                "search_pass_complete": True,
+                "assumptions_and_caveats": [
+                    *state.get("assumptions_and_caveats", []),
+                    f"Job-source search stopped at the {settings.max_job_source_calls}-call per-run limit.",
+                ],
+                "fetch_messages": [AIMessage(content="The provider call budget is exhausted; analyzing postings already collected.")],
+            }
         if turn >= MAX_FETCH_TOOL_TURNS:
             return {
                 "assumptions_and_caveats": [
@@ -110,11 +142,32 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
                 "fetch_messages": [AIMessage(content="The bounded search-tool turn limit was reached.")],
             }
         plan = state["search_plan"]
+        if state.get("search_attempts", 0) > 0:
+            # Broadening is a deterministic graph decision after plan approval.
+            # Reuse the already-approved tool permission without another model
+            # round, so a model cannot silently skip an approved broader pass.
+            call_id = f"python-search-pass-{state['search_attempts']}"
+            call = {
+                "name": search_tool.name,
+                "args": {
+                    "query": plan.title_variants[0], "location": plan.location,
+                    "country_code": plan.country_code, "pages": 1,
+                    "max_age_days": plan.max_age_days,
+                },
+                "id": call_id,
+            }
+            return {
+                "fetch_messages": [AIMessage(content="Continuing the approved broadened search.", tool_calls=[call])],
+                "fetch_tool_rounds": turn + 1,
+                "telemetry": [{
+                    "node": "fetch_agent", "elapsed_ms": 0.0,
+                    "note": f"deterministic search pass after broadening step {state['search_attempts']}",
+                }],
+            }
         prompt = (
-            "Search for postings for each title variant in this approved plan using search_jobs. "
-            "Call one title variant per tool call, and continue until all variants have been searched or the target is met. "
-            "Respect pages_per_query and max_age_days. The tool returns summaries only; all posting records are stored in state. "
-            "Do not repeat an already searched query. When done, respond with a short completion message and no tool call.\n"
+            "When the approved search pass needs work, call search_jobs once. Python will search every approved title variant and page up to the approved limit until the target is met or results run out. "
+            "Use pages=1; Python controls paging. The tool returns summaries only; all posting records are stored in state. "
+            "When done, respond with a short completion message and no tool call.\n"
             f"Approved plan: {plan.model_dump_json()}\n"
             f"Raw postings saved so far: {len(state.get('raw_postings', []))}; target: {plan.target_postings}."
         )
@@ -123,48 +176,33 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
         # The fetch history may end with an assistant completion (for example
         # after a broadening pass), so the next user turn must come last.
         messages = [*state.get("fetch_messages", []), HumanMessage(content=prompt)]
-        model_name = settings.gemini_model
         try:
-            response = tool_model.invoke(messages)
-        except Exception as primary_error:
-            if fallback_tool_model is None:
-                raise
-            try:
-                response = fallback_tool_model.invoke(messages)
-                model_name = settings.gemini_fallback_model
-            except Exception as fallback_error:  # noqa: BLE001 - source failures should preserve the run.
-                return {
-                    "fetch_messages": [
-                        HumanMessage(content=prompt),
-                        AIMessage(content="The job search model could not continue; using postings already collected."),
-                    ],
-                    "fetch_errors": [
-                        (
-                            "Primary Gemini search model failed "
-                            f"({type(primary_error).__name__}); fallback model failed "
-                            f"({type(fallback_error).__name__})."
-                        )
-                    ],
-                    "telemetry": [{
-                        "node": "fetch_agent",
-                        "elapsed_ms": round((perf_counter() - started) * 1000, 1),
-                        "model": settings.gemini_model,
-                        "attempt": 1,
-                        "note": f"primary and fallback failed: {type(fallback_error).__name__}",
-                    }],
-                }
+            response, llm_telemetry = invoke_with_fallback(
+                tool_model, fallback_tool_model, messages,
+                node_name="fetch_agent", settings=settings,
+            )
+        except ModelInvocationError as failure:
+            attempts = failure.telemetry
+            latest_error = attempts[-1].get("error_message", type(failure.original).__name__) if attempts else str(failure.original)
+            return {
+                "fetch_messages": [
+                    HumanMessage(content=prompt),
+                    AIMessage(content="The job search model could not continue; using postings already collected."),
+                ],
+                "fetch_errors": [f"Search model call failed after retry/fallback ({type(failure.original).__name__}): {latest_error}"],
+                "telemetry": attempts,
+            }
+        if getattr(response, "tool_calls", None):
+            # One model tool call triggers deterministic fan-out across every
+            # approved title/location. Extra model-issued calls would duplicate
+            # work and bypass the per-run budget.
+            response = response.model_copy(update={"tool_calls": response.tool_calls[:1]})
         return {
             # Keep the user turn in state: Gemini requires every function-call
             # response to remain paired with the user request that preceded it.
             "fetch_messages": [HumanMessage(content=prompt), response],
             "fetch_tool_rounds": turn + (1 if getattr(response, "tool_calls", None) else 0),
-            "telemetry": [{
-                "node": "fetch_agent",
-                "elapsed_ms": round((perf_counter() - started) * 1000, 1),
-                "model": model_name,
-                "attempt": 1 if model_name == settings.gemini_model else 2,
-                "note": "fallback model" if model_name != settings.gemini_model else "primary model",
-            }],
+            "telemetry": llm_telemetry,
         }
 
     return {
