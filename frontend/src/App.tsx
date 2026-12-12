@@ -1,13 +1,26 @@
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Check, Clipboard, Compass, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useCallback } from "react";
 import BriefView from "./BriefView";
 import FontPreview from "./FontPreview";
+import Landing from "./Landing";
 import RunFlow from "./RunFlow";
+import AuthHeader from "./components/auth/AuthHeader";
+import AuthPreviewControls from "./components/auth/AuthPreviewControls";
+import { useAuth } from "./auth/AuthContext";
+import { ApiError, checkMockRunQuota } from "./api";
 import { useRun } from "./useRun";
 import type { BriefPayload } from "./types";
 
 const mockEnabled = import.meta.env.VITE_USE_MOCK === "true";
+
+function resetTime(value?: string): string {
+  if (!value) return "after the daily reset";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "after the daily reset";
+  return date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
 
 function HowItWorks({ open, onClose }: { open: boolean; onClose: () => void }) {
   const drawerRef = useRef<HTMLElement>(null);
@@ -74,15 +87,80 @@ function HowItWorks({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 export default function App() {
   const { run, start, submitClarification, skipClarification, updatePlan, approvePlan, startOver, retry } = useRun(mockEnabled);
+  const {
+    user: authUser,
+    mode: authMode,
+    quota: authQuota,
+    loading: authLoading,
+    openAuth,
+    refreshAuth,
+  } = useAuth();
   const [externalPayload, setExternalPayload] = useState<BriefPayload | undefined>(
     () => window.__SCOUTLINE_BRIEF__,
   );
   const [howOpen, setHowOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [fontPreviewOpen, setFontPreviewOpen] = useState(() => window.location.hash === "#fonts");
+  const [authPreviewOpen, setAuthPreviewOpen] = useState(() => window.location.hash === "#auth");
   const [copyStatus, setCopyStatus] = useState("");
+  const [quotaNotice, setQuotaNotice] = useState("");
+  const [pendingRequest, setPendingRequest] = useState<{ request: string; previousUserId: string | null } | null>(null);
   const howButtonRef = useRef<HTMLButtonElement>(null);
   const howOpenRef = useRef(false);
+
+  const startWithAuth = useCallback(async (request: string) => {
+    setQuotaNotice("");
+    try {
+      if (mockEnabled) await checkMockRunQuota();
+      await start(request);
+      if (mockEnabled) void refreshAuth();
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "auth_required" && (authMode !== "off" || authLoading)) {
+        if (authMode !== "off") startOver();
+        setPendingRequest({ request, previousUserId: authUser?.id ?? null });
+        openAuth("Sign in to keep scouting");
+        return;
+      }
+      if (error instanceof ApiError && error.code === "quota_exceeded") {
+        void refreshAuth();
+        const guestQuotaExceeded = (!authUser || authUser.guest)
+          && (error.limit === 2 || (error.limit === undefined && authMode === "guest"));
+        if (guestQuotaExceeded) {
+          if (authMode !== "off") startOver();
+          setPendingRequest({ request, previousUserId: authUser?.id ?? null });
+          openAuth("You've used today's guest runs");
+        } else if (authMode !== "off" || authUser) {
+          startOver();
+          setQuotaNotice(`You've reached today's scouting limit. It resets at ${resetTime(error.resetsAt ?? authQuota.resets_at)}.`);
+        }
+        return;
+      }
+      if (error instanceof ApiError && error.code === "runs_disabled") {
+        startOver();
+        setQuotaNotice("Scoutline is paused for now. Please try again later.");
+        return;
+      }
+      if (mockEnabled && !(error instanceof ApiError)) {
+        setQuotaNotice(error instanceof Error ? error.message : "The mock run could not be started.");
+      }
+    }
+  }, [authLoading, authMode, authUser, authQuota.resets_at, openAuth, refreshAuth, start, startOver]);
+
+  useEffect(() => {
+    if (
+      !pendingRequest
+      || !authUser
+      || authUser.guest
+      || authUser.id === pendingRequest.previousUserId
+    ) return;
+    const request = pendingRequest.request;
+    setPendingRequest(null);
+    void startWithAuth(request);
+  }, [authUser, pendingRequest, startWithAuth]);
+
+  useEffect(() => {
+    if (pendingRequest && !authLoading && authMode === "off") setPendingRequest(null);
+  }, [authLoading, authMode, pendingRequest]);
 
   useEffect(() => {
     function receiveBrief(event: Event) {
@@ -109,6 +187,14 @@ export default function App() {
   }, [fontPreviewOpen, run.stage]);
 
   useEffect(() => {
+    function syncAuthRoute() {
+      setAuthPreviewOpen(window.location.hash === "#auth");
+    }
+    window.addEventListener("hashchange", syncAuthRoute);
+    return () => window.removeEventListener("hashchange", syncAuthRoute);
+  }, []);
+
+  useEffect(() => {
     if (howOpenRef.current && !howOpen) howButtonRef.current?.focus();
     howOpenRef.current = howOpen;
   }, [howOpen]);
@@ -128,6 +214,8 @@ export default function App() {
   function newSearch() {
     setExternalPayload(undefined);
     setCopyStatus("");
+    setQuotaNotice("");
+    setPendingRequest(null);
     startOver();
   }
 
@@ -182,21 +270,31 @@ export default function App() {
           )}
           <span className="sr-only" aria-live="polite">{copyStatus}</span>
           {fontPreviewOpen && run.stage === "start" ? (
-            <button type="button" className="how-link" onClick={closeFontPreview}>Back to landing</button>
+            <>
+              <button type="button" className="how-link" onClick={closeFontPreview}>Back to landing</button>
+              <AuthHeader />
+            </>
           ) : run.stage === "start" && !externalPayload ? (
             <>
               <button ref={howButtonRef} type="button" className="how-link" onClick={() => scrollToSection("how")}>How it works</button>
               <button type="button" className="how-link" onClick={() => scrollToSection("receipts")}>The receipts</button>
               <button type="button" className="how-link" onClick={() => { setFontPreviewOpen(true); window.history.pushState({}, "", `${window.location.pathname}${window.location.search}#fonts`); }}>Fonts</button>
+              <AuthHeader />
               <button type="button" className="start-scouting" onClick={focusRequest}>Start scouting</button>
             </>
           ) : (
-            <button ref={howButtonRef} type="button" className="how-link" onClick={() => setHowOpen(true)}>How it works</button>
+            <>
+              <AuthHeader />
+              <button ref={howButtonRef} type="button" className="how-link" onClick={() => setHowOpen(true)}>How it works</button>
+            </>
           )}
         </div>
         </div>
       </header>
-      {fontPreviewOpen && run.stage === "start" && !externalPayload ? (
+      {quotaNotice && <p className="auth-quota-notice" role="status">{quotaNotice}</p>}
+      {authPreviewOpen && !externalPayload ? (
+        <Landing onStart={startWithAuth} mockEnabled={mockEnabled} />
+      ) : fontPreviewOpen && run.stage === "start" && !externalPayload ? (
         <FontPreview onClose={closeFontPreview} />
       ) : payload && (run.stage === "done" || externalPayload) ? (
         <BriefView payload={payload} onNewSearch={newSearch} />
@@ -204,7 +302,7 @@ export default function App() {
         <RunFlow
           run={run}
           mockEnabled={mockEnabled}
-          onStart={start}
+          onStart={startWithAuth}
           onClarify={submitClarification}
           onSkipClarify={skipClarification}
           onUpdatePlan={updatePlan}
@@ -214,6 +312,7 @@ export default function App() {
         />
       )}
       <HowItWorks open={howOpen} onClose={() => setHowOpen(false)} />
+      <AuthPreviewControls />
     </div>
     </MotionConfig>
   );
