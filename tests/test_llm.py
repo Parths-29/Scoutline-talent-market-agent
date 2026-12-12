@@ -97,6 +97,26 @@ def test_structured_call_preserves_usage_and_malformed_response_telemetry(monkey
     assert result.telemetry[0]["total_tokens"] == 15
 
 
+def test_valid_structured_response_does_not_get_labeled_malformed(monkeypatch) -> None:
+    output = {
+        "is_clear": True, "normalized_role": "Data Analyst", "normalized_location": "Bengaluru",
+        "country_code": "IN", "questions": [], "reason": "Specific role and location.",
+    }
+
+    class ValidModel(_FakeModel):
+        def invoke(self, messages):
+            self.prompts.append(messages)
+            return {"raw": AIMessage(content='{"valid": true}'), "parsed": output, "parsing_error": None}
+
+    model = ValidModel([])
+    monkeypatch.setattr(llm, "get_llm", lambda *_args, **_kwargs: model)
+
+    result = llm.structured_call(ClarityAssessment, [], node_name="clarity", settings=_settings())
+
+    assert result.output.normalized_role == "Data Analyst"
+    assert "malformed_response_prefix" not in result.telemetry[0]
+
+
 def test_tool_model_retries_transient_429_once_with_jitter(monkeypatch) -> None:
     class GoogleRateLimitError(Exception):
         pass

@@ -145,7 +145,7 @@ def _record_attempt(
         entry.update({"error_class": type(error).__name__, "error_message": safe_error})
     if retry_delay_ms is not None:
         entry["retry_delay_ms"] = round(retry_delay_ms, 1)
-    if raw_prefix is not None:
+    if raw_prefix is not None and note == "malformed structured output":
         entry["malformed_response_prefix"] = raw_prefix
     telemetry.append(entry)
 
