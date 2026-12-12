@@ -118,6 +118,7 @@ def test_primary_stats_exclude_predicted_pay_and_include_hand_computed_quartiles
     assert stats.predicted_count == 1
     assert stats.total_with_any_salary == 6
     assert stats.disclosed_share_pct == 62.5
+    assert stats.no_salary_share_pct == 25.0
     assert stats.used_predicted_fallback is False
     assert stats.median == 30_000
     assert stats.p25 == 20_000

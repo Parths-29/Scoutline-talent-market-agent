@@ -43,6 +43,36 @@ def _model_audit(telemetry: list[dict[str, Any]], settings: Settings) -> dict[st
     }
 
 
+def normalize_brief_evidence(
+    brief: MarketBrief,
+    stats: Any,
+    valid_ids: set[str],
+    broadening_steps: int,
+) -> MarketBrief:
+    """Make citation counts and confidence agree with deterministic evidence."""
+    insights = []
+    for insight in brief.insights:
+        if insight.category == "compensation":
+            metric = "disclosed_count" if stats.salary.disclosed_count else "predicted_count"
+            candidate_ids = stats.salary.evidence_by_metric.get(metric, [])
+            evidence_ids = [uid for uid in dict.fromkeys(candidate_ids) if uid in valid_ids]
+        else:
+            evidence_ids = [uid for uid in dict.fromkeys(insight.evidence_ids) if uid in valid_ids]
+        evidence_count = len(evidence_ids)
+        confidence_count = stats.salary.disclosed_count if insight.category == "compensation" else evidence_count
+        insights.append(insight.model_copy(update={
+            "evidence_ids": evidence_ids,
+            "supporting_posting_count": evidence_count,
+            "confidence": confidence_for(
+                insight.category,
+                confidence_count,
+                broadening_steps_taken=broadening_steps,
+                predicted_only=stats.salary.used_predicted_fallback if insight.category == "compensation" else False,
+            ),
+        }))
+    return brief.model_copy(update={"insights": insights})
+
+
 def _no_data_brief(state: dict[str, Any], settings: Settings) -> MarketBrief:
     """Build a cautious but complete brief when the source returns no relevant jobs."""
     stats = state["market_stats"]
@@ -201,26 +231,12 @@ def build_brief_nodes(settings: Settings) -> dict[str, Any]:
                 ],
             }
         brief = outcome.output
-        valid_ids = {posting.uid for posting in state.get("unique_postings", [])}
-        normalized_insights = []
-        for insight in brief.insights:
-            if insight.category == "compensation":
-                evidence_ids = stats.salary.evidence_by_metric.get("disclosed_count", [])
-            else:
-                evidence_ids = [uid for uid in dict.fromkeys(insight.evidence_ids) if uid in valid_ids]
-            evidence_count = len(evidence_ids)
-            confidence_count = stats.salary.disclosed_count if insight.category == "compensation" else evidence_count
-            normalized_insights.append(insight.model_copy(update={
-                "evidence_ids": evidence_ids,
-                "supporting_posting_count": evidence_count,
-                "confidence": confidence_for(
-                    insight.category,
-                    confidence_count,
-                    broadening_steps_taken=len(state.get("broadening_steps_taken", [])),
-                    predicted_only=stats.salary.used_predicted_fallback if insight.category == "compensation" else False,
-                ),
-            }))
-        brief = brief.model_copy(update={"insights": normalized_insights})
+        brief = normalize_brief_evidence(
+            brief,
+            stats,
+            {posting.uid for posting in state.get("unique_postings", [])},
+            len(state.get("broadening_steps_taken", [])),
+        )
         telemetry_history = [*state.get("telemetry", []), *outcome.telemetry]
         model_audit = _model_audit(telemetry_history, settings)
         batch_errors = [

@@ -54,6 +54,12 @@ def ungrounded_numbers(markdown: str, stats: dict[str, Any]) -> list[dict[str, A
     )
     body = re.sub(r"^(### )\d+\. ", r"\1", body, flags=re.MULTILINE)
     supported = _numbers(stats)
+    # A displayed support count is grounded when it equals that insight's
+    # evidence-list length; the verifier separately checks those IDs against stats.
+    evidence_counts: set[float] = set()
+    for line in body.splitlines():
+        if "**Evidence IDs:**" in line:
+            evidence_counts.add(float(len(re.findall(r"adzuna:[\w.-]+", line))))
     findings = []
     for match in _NUMBER.finditer(body):
         token = match.group().rstrip("%")
@@ -61,7 +67,10 @@ def ungrounded_numbers(markdown: str, stats: dict[str, Any]) -> list[dict[str, A
             value = float(token.replace(",", ""))
         except ValueError:
             continue
-        if not any(abs(value - known) < 1e-8 for known in supported):
+        grounded = any(abs(value - known) < 1e-8 for known in supported)
+        if "**Supporting postings:**" in body[body.rfind("\n", 0, match.start()) + 1:match.start()]:
+            grounded = grounded or value in evidence_counts
+        if not grounded:
             line_start = body.rfind("\n", 0, match.start()) + 1
             line_end = body.find("\n", match.end())
             if line_end < 0:

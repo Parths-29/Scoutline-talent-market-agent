@@ -18,3 +18,16 @@ There are 35 relevant postings, representing 18% of the sample.
         "number": "18%",
         "line": "There are 35 relevant postings, representing 18% of the sample.",
     }]
+
+
+def test_number_checker_accepts_support_count_grounded_by_valid_evidence_ids() -> None:
+    markdown = """## Insights
+**Supporting postings:** 2
+**Evidence IDs:** `adzuna:1`, `adzuna:2`
+The market covers 999 postings.
+"""
+    stats = {"market_stats": {"evidence_postings": [{"posting_id": "adzuna:1"}, {"posting_id": "adzuna:2"}]}}
+
+    findings = ungrounded_numbers(markdown, stats)
+
+    assert findings == [{"number": "999", "line": "The market covers 999 postings."}]

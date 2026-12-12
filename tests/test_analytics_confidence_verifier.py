@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 from scoutline.analytics.confidence import confidence_for
 from scoutline.analytics.verifier import verify_brief
+from scoutline.nodes.brief import normalize_brief_evidence
 from scoutline.schemas import (
     DemandStats,
     FxRateInfo,
@@ -180,3 +181,19 @@ def test_verifier_rejects_ungrounded_numbers_and_mismatched_evidence_count() -> 
 
     assert any("ungrounded number 91.95" in problem for problem in problems)
     assert any("supporting count does not match" in problem for problem in problems)
+
+
+def test_brief_evidence_normalization_recounts_and_relabels_confidence() -> None:
+    brief = sample_brief()
+    stats = sample_stats()
+    stats.salary.evidence_by_metric["disclosed_count"] = [f"adzuna:{index}" for index in range(20)]
+    brief.insights[2].supporting_posting_count = 45
+    brief.insights[2].confidence = "High"
+
+    normalized = normalize_brief_evidence(
+        brief, stats, {f"adzuna:{index}" for index in range(50)}, 0,
+    )
+
+    assert normalized.insights[2].supporting_posting_count == 30
+    assert normalized.insights[2].confidence == "Medium"
+    assert normalized.insights[1].supporting_posting_count == 20
