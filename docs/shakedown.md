@@ -130,3 +130,40 @@ Stored primary errors identify HTTP 429 quota exhaustion, but do not say whether
 The resumed Texas brief passed `verify_brief` with zero issues and `scripts/check_brief_numbers.py` reported zero ungrounded numbers. It used the same saved Texas statistics and fetched evidence; its generated Markdown is in the checkpoint-retry artifact folder. Automated fakes cover quota retry hints, invalid model names, deterministic fallbacks, skill failure, retry continuation, and replay pauses. The full suite and lint are listed in the final task report.
 
 I did not run a new full fetch for Texas with an intentionally invalid live model or `LLM_MAX_RPM=1`: the invalid-model and pacing paths are covered without spending provider quota, and the successful saved-checkpoint retry was the cheaper live check. This leaves live end-to-end failure under a deliberately wrong model as an unperformed demo scenario.
+
+## Final backend verification (2026-12-12)
+
+The earlier paragraph above records the pre-verification state. This section supersedes its two unperformed checks. Runs used the local `.env`; no key values were included in output. The primary `gemini-3.8-flash` hit the Google free-tier per-model daily request limit (reported limit 20); `gemini-3.5-flash-lite` remained available and handled the run. No alternate key was tried.
+
+### Efficiency diagnosis and change
+
+The saved `7` Bangalore and `11` Texas skill counts were provider attempts, including primary quota rejections, transient 503 retries, and fallback requests. They were not 7/11 distinct `Send` workers, title variants, pages, or broadening rounds. The actual saved fan-outs were 3 batches for Bangalore and 4 for Texas. Deduplication and relevance filtering run after fetch/broadening; `Send` is emitted once the final unique set reaches the threshold. The batch router now defensively de-duplicates by posting UID before both threshold checks and batching. Regression coverage proves a duplicate UID is scheduled once and the batch count is `ceil(unique postings / BATCH_SIZE)`.
+
+Bangalore's 5 brief-writer attempts were two logical drafts: the initial draft and the single verifier repair. The saved result retained a confidence mismatch after that repair path failed. Texas's original 3 writer attempts were retries for one draft; the later checkpoint retry's successful draft was separately counted in the saved aggregate. The writer previously received the full `evidence_postings` ledger, including long URLs, even though metric evidence arrays already supplied the IDs it needed. The prompt now omits this duplicate ledger. Salary-band bounds, currency, period, and rationale come from deterministic salary statistics. The writer prompt also forbids generic unsupported percentages. A clean fresh Texas run and regression test both finish with one logical writer draft and zero verification issues.
+
+`BATCH_SIZE` was 40 for these live runs. “Attempts” below count provider calls recorded in telemetry, including zero-token primary quota failures. Token counts are provider-reported input/output totals; failed attempts commonly report zero. The before runs are the saved artifacts from the earlier shakedown. After runs are fresh post-fix runs; posting counts vary with the live Adzuna result set.
+
+| Request / node | Before attempts (input / output tokens) | After attempts (input / output tokens) |
+| --- | ---: | ---: |
+| **Data Analyst, Bangalore** — clarity | 2 (297 / 73) | 2 (297 / 49) |
+| Planner | 2 (336 / 94) | 2 (336 / 97) |
+| Fetch agent | 2 (435 / 45) | 2 (437 / 45) |
+| Skill extraction | 7 (11,701 / 4,253), 3 batches | 4 (10,592 / 3,247), 3 batches; one batch used dictionary-only mode |
+| Brief writer | 5 (38,687 / 6,635), 2 drafts | 2 (13,567 / 3,158), 1 draft |
+| **Total** | **18 (51,456 / 11,100)** | **12 (25,229 / 6,596)** |
+| **Engineer, Texas** — clarity | 4 (614 / 146) | 4 (604 / 159) |
+| Planner | 2 (358 / 97) | 2 (348 / 169) |
+| Fetch agent | 2 (438 / 46) | 2 (442 / 46) |
+| Skill extraction | 11 (12,995 / 4,436), 4 batches | 6 (13,274 / 4,635), 3 batches |
+| Brief writer | 3 (37,316 / 4,175), 1 draft plus checkpoint retry | 2 (18,380 / 3,210), 1 draft |
+| **Total** | **22 (51,721 / 8,900)** | **16 (33,048 / 8,219)** |
+
+Fresh Bangalore analyzed 87 unique relevant postings in 68.77 seconds with no verifier errors. Fresh Texas analyzed 96 in 74.51 seconds with no verifier errors; the scripted clarification answer and plan approval were used. Every node fell back from the primary quota rejection to the configured fallback. Neither fresh run used deterministic outage output. Artifacts are in `data/live_runs/20261212T114204Z_data_analyst_bangalore_efficiency_recheck/` and `data/live_runs/20261212T114423Z_engineer_texas_final_backend/`.
+
+### Live failure paths and preflight
+
+- A fresh Texas run with process-only `LLM_MAX_RPM=1` completed with 108 relevant postings in **1,026.87 seconds (17m 07s)**. It used 18 recorded attempts and 66,402 reported tokens (57,385 input / 9,017 output). The shared limiter paced primary quota rejections and fallback calls alike. That run preceded the final salary-rationale wording fix and retained one verifier warning; the subsequent normal-rate Texas run above passed verification with no repair.
+- With process-only `GEMINI_MODEL=not-a-real-gemini-model-codex-check`, the structured call failed fast with: `Configured primary model 'not-a-real-gemini-model-codex-check' is invalid or unavailable; correct GEMINI_MODEL.` The environment override was confined to that process. Its redacted result is in `data/live_runs/20261212T112115Z_wrong_model/result.json`.
+- `scripts/preflight.py` completed with `PYTHONPATH=src`. It reported: primary key configured; fallback model configured; primary call failed with HTTP 429 free-tier daily quota exhaustion; fallback call passed in 1.15s; Adzuna India and US passed with one result each; both SQLite paths were writable. The script printed no secrets. Exit status was 1 because the primary model check failed.
+
+The fresh live artifacts are gitignored. For future quota issues, enable billing on the single Google project and set a budget alert. Same-project keys share quota; Scoutline has removed extra-key rotation rather than using key changes to work around limits.
