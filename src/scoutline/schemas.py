@@ -5,7 +5,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-
 SalaryPeriod = Literal["hourly", "daily", "monthly", "annual", "unknown"]
 WorkMode = Literal["remote", "hybrid", "on-site", "any", "unknown"]
 

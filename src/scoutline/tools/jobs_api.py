@@ -8,7 +8,6 @@ import random
 import re
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
 from typing import Annotated, Any, Protocol
 
 import httpx
@@ -314,9 +313,8 @@ class JobSourceRouter:
                 break
             outcomes.append(result)
             remaining -= len(result.postings)
-            if result.error and not result.postings:
-                if any(item.postings for item in outcomes):
-                    break
+            if result.error and not result.postings and any(item.postings for item in outcomes):
+                break
         return outcomes
 
 
@@ -351,13 +349,14 @@ def build_search_jobs_tool(
         pages: int = 1,
         max_age_days: int = 30,
         tool_call_id: Annotated[str, InjectedToolCallId] = "",
-        raw_postings: Annotated[list[RawJobPosting], InjectedState("raw_postings")] = [],
+        raw_postings: Annotated[list[RawJobPosting] | None, InjectedState("raw_postings")] = None,
     ) -> Command:
         """Search job boards for recent role postings.
 
         Returns a brief count, provider list, sample titles, and any fetch errors.
         Full posting records are stored in graph state and are not sent in this text.
         """
+        raw_postings = raw_postings or []
         available = max(0, max_total_raw_postings - len(raw_postings))
         outcomes = router.search_pages(
             query,

@@ -1,7 +1,7 @@
 """Environment-backed application settings for Scoutline."""
 
-from dataclasses import dataclass
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -48,7 +48,7 @@ def load_settings(env_file: str | Path | None = ".env") -> Settings:
         load_dotenv(dotenv_path=env_file, override=False)
     return Settings(
         gemini_api_key=os.getenv("GEMINI_API_KEY", ""),
-        gemini_model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+        gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
         gemini_fallback_model=os.getenv("GEMINI_FALLBACK_MODEL", ""),
         adzuna_app_id=os.getenv("ADZUNA_APP_ID", ""),
         adzuna_app_key=os.getenv("ADZUNA_APP_KEY", ""),

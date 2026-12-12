@@ -50,6 +50,7 @@ class ScoutState(TypedDict, total=False):
     target_currency: str  # Currency requested for salary analysis and recommendations.
 
     is_clear: bool  # Records whether the request can proceed without clarification.
+    clarity_assessment: Any  # Structured assessment that explains ambiguity and normalized role/location.
     clarifying_questions: list[str]  # Questions already presented to resolve request ambiguity.
     clarification_answers: Annotated[list[str], add]  # Answers append across clarification rounds.
     clarification_rounds: int  # Number of times the graph has paused to clarify the request.
@@ -61,6 +62,7 @@ class ScoutState(TypedDict, total=False):
     broadening_notes: Annotated[list[str], add]  # Search expansions appended as attempts broaden.
 
     fetch_messages: Annotated[list[AnyMessage], add_messages]  # Conversation/tool history for the jobs-tool loop.
+    fetch_tool_rounds: int  # Number of model/tool turns used to collect postings in this run.
     raw_postings: Annotated[list[RawJobPosting], merge_postings]  # All fetched postings, merged in stable unique order.
     unique_postings: list[RawJobPosting]  # Deduplicated postings that passed relevance filtering.
     duplicates_removed: int  # Number of fetched records removed as duplicates.
@@ -71,5 +73,7 @@ class ScoutState(TypedDict, total=False):
     market_brief: MarketBrief  # Validated final brief, once narrative generation has completed.
     verification_errors: list[str]  # Evidence or schema issues found while validating the generated brief.
     repair_attempts: int  # Number of times the graph has tried to repair an invalid structured result.
+    assumptions_and_caveats: list[str]  # Important assumptions disclosed in the final run notes.
+    broadening_steps_taken: list[str]  # Search broadening steps in plain language for the final brief.
     fetch_errors: Annotated[list[str], add]  # Jobs API errors collected across pages and retries.
     telemetry: Annotated[list[TelemetryEntry], add]  # Per-node elapsed-time and token-use notes for the run.

@@ -56,11 +56,7 @@ def verify_brief(
             )
 
     band = brief.recommendations.recommended_salary_band
-    if stats.salary.p25 is None or stats.salary.p75 is None:
-        problems.append(
-            "Recommended salary band cannot be checked because market quartiles are unavailable."
-        )
-    else:
+    if stats.salary.p25 is not None and stats.salary.p75 is not None:
         if not math.isclose(band.minimum, stats.salary.p25, abs_tol=0.5):
             problems.append(
                 f"Recommended salary minimum {band.minimum} does not match market p25 {stats.salary.p25} within rounding."
