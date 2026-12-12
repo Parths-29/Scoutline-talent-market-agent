@@ -28,7 +28,23 @@ The checkpoint database is stored at `data/checkpoints.db` by default. The appli
 python -m scoutline.cli "Data Analyst, Bangalore"
 ```
 
-The CLI pauses for clarifying answers when needed, presents the proposed search plan for approval, and prints progress by node. It writes `<thread-id>.json` and `<thread-id>.md` under `outputs/` by default. Use `--thread-id` to resume an existing run, `--auto-approve-plan` for sample generation, or `--json-out PATH` and `--md-out PATH` to set output files.
+The CLI pauses for clarifying answers when needed, presents the proposed search plan for approval, and prints progress by node. It writes `<thread-id>.json` and `<thread-id>.md` under `outputs/` by default. Use `--thread-id` to resume an existing run, `--auto-approve-plan` for non-interactive sample runs, or `--json-out PATH` and `--md-out PATH` to set output files. Before generating live sample artifacts, run `python scripts/preflight.py` and require `Gemini primary call` to pass; do not use degraded runs as samples.
+
+## Run the web app
+
+Build the frontend, then start FastAPI from the repository root. FastAPI serves the built single-page app at `/` and the API from the same origin:
+
+```powershell
+cd frontend
+npm ci
+npm run build
+cd ..
+uvicorn scoutline.app:app --reload
+```
+
+Open <http://localhost:8000/>. Rebuild the frontend after changing its source. For an offline UI walkthrough, set `DEMO_REPLAY=true` before starting FastAPI; replay mode uses saved Bangalore data, makes no live provider calls, and is labelled as a replay in the UI. Do not present replay data as a live market sample.
+
+When a model or service is temporarily unavailable, Scoutline can continue in degraded mode with deterministic calculations and a clearly labelled narrative fallback; the market numbers remain based on the saved search results. If a run ends in a retryable error, use **Retry** in the UI to resume from its saved checkpoint. For live sample generation, use only a healthy run after the primary-model preflight passes.
 
 ## HTTP API
 
@@ -38,7 +54,7 @@ Start the backend:
 uvicorn scoutline.app:app --reload
 ```
 
-The API executes the graph in a worker thread and uses the same durable SQLite checkpoint factory as the CLI. Resume a paused run with the same thread ID. The frontend contract is under `/api`; older `/runs` routes remain as a compatibility layer for the current Copilot UI.
+The API executes the graph in a worker thread and uses the same durable SQLite checkpoint factory as the CLI. Resume a paused run with the same thread ID. The frontend uses the `/api` contract; older `/runs` routes remain available as a compatibility layer for legacy clients.
 
 | Endpoint | Purpose |
 | --- | --- |
@@ -67,7 +83,50 @@ Invoke-RestMethod http://localhost:8000/api/runs/$id
 
 `POST /api/runs` is limited by `API_RUNS_PER_HOUR` (default 5 per client IP); `API_MAX_CONCURRENT_RUNS` (default 2) caps active graph runs. Set `API_DEV_CORS=true` to allow the Vite dev origin `http://localhost:5173`. If `frontend/dist` exists it is served with an SPA fallback; without it the root responds with a small JSON message and the API remains available.
 
-The older `/runs` and `/evidence` paths accept the previous Copilot UI contract while the UI migrates to `/api`.
+
+## Product screenshots
+
+These screenshots use real backend runs. They show Scoutline's core workflow: clarify the request, get approval for a bounded plan, then inspect computed market signals and the postings behind them.
+
+### Start with a market question
+
+![Scoutline landing page with example searches and an evidence-backed sample brief](docs/screenshots/01-landing.png)
+
+The landing page explains the product in plain language and offers concrete starting examples.
+
+### Keep people in control of the search
+
+![Clarification pause for the Engineer, Texas search](docs/screenshots/02-clarification-pause.png)
+
+Scoutline pauses to resolve ambiguity before it searches, and makes clear that the run can safely wait for an answer.
+
+![Search plan awaiting approval](docs/screenshots/03-plan-approval.png)
+
+The proposed titles, location, exclusions, and search limits are visible for review before any postings are fetched.
+
+![Live run progress while postings are analyzed](docs/screenshots/04-running-progress.png)
+
+The progress view names the active work and reports elapsed time and collected postings during longer analysis steps.
+
+### Read the brief and follow its evidence
+
+![Market brief overview with hiring outlook and headline metrics](docs/screenshots/05-brief-overview.png)
+
+The overview pairs a readable narrative with a hiring outlook and the key counts used to describe the market.
+
+![Skills in demand and disclosed salary range](docs/screenshots/06-brief-skills-and-salary.png)
+
+Skills and employer-disclosed pay are shown alongside coverage context, so readers can distinguish observed salary data from modeled estimates.
+
+![Evidence drawer with source posting summaries](docs/screenshots/07-evidence-drawer.png)
+
+Open the evidence drawer from a market signal to inspect the source posting summaries behind it.
+
+![Mobile layout of the completed market brief](docs/screenshots/08-mobile-brief.png)
+
+The brief remains readable on a phone, including its summary and hiring outlook.
+
+Scoutline stands out by combining human approval checkpoints, deterministic market calculations, explicit data-coverage caveats, and inspectable posting evidence in one workflow.
 
 ## Workflow and data handling
 
