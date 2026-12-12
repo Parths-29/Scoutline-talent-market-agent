@@ -16,7 +16,7 @@ Copy-Item .env.example .env
 
 Fill in `GEMINI_API_KEY`, `ADZUNA_APP_ID`, and `ADZUNA_APP_KEY` in `.env`. `JOOBLE_API_KEY` is optional and enables a US fallback when Adzuna fails or returns no results. Keep `.env` local; it is ignored by Git. The default Gemini model is `gemini-3.8-flash`; `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` can override model choices.
 
-For provider outages, add separately issued Gemini keys to the local comma-separated `GEMINI_EXTRA_API_KEYS`. Scoutline only tries these with the configured fallback model after the primary and regular fallback attempts fail; keys are never written to logs. Multiple keys from the same Google project share that project's quotas, so key rotation does not guarantee additional capacity. Keys pasted into chat should be treated as exposed: revoke them and create replacements before using this feature.
+Gemini API keys from the same Google project share that project's quota. If quota is a problem, the recommended fix is to enable billing for that project and set a budget alert in Google Cloud. Scoutline does not rotate extra keys: using multiple keys to dodge provider limits can violate provider terms. `GEMINI_EXTRA_API_KEYS` is disabled and unsupported; keep it unset. Treat any key pasted into chat as exposed and revoke it.
 
 LLM safety controls: `LLM_MAX_RPM` defaults to 15 model requests/minute and uses one process-wide token bucket; `MAX_PARALLEL_BATCHES` defaults to 2 and is passed as LangGraph's `max_concurrency`; `LLM_SKILL_EXTRACTION` is `auto` (default), `on`, or `off`. Auto mode skips long-tail LLM extraction when dictionary matching covers at least 70% of postings in a batch. Batch size is capped at 60.
 

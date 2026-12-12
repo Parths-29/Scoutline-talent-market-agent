@@ -150,13 +150,13 @@ def _record_attempt(
     if isinstance(raw_content, list):
         raw_content = " ".join(str(item.get("text", "")) if isinstance(item, dict) else str(item) for item in raw_content)
     raw_prefix = str(raw_content)[:300] if raw_content is not None else None
-    for secret in (settings.gemini_api_key, *settings.gemini_extra_api_keys, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key, settings.langsmith_api_key):
+    for secret in (settings.gemini_api_key, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key, settings.langsmith_api_key):
         if secret and raw_prefix:
             raw_prefix = raw_prefix.replace(secret, "[REDACTED]")
     safe_error = None
     if error is not None:
         safe_error = " ".join(str(error).split())
-        for secret in (settings.gemini_api_key, *settings.gemini_extra_api_keys, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key, settings.langsmith_api_key):
+        for secret in (settings.gemini_api_key, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key, settings.langsmith_api_key):
             if secret:
                 safe_error = safe_error.replace(secret, "[REDACTED]")
         safe_error = safe_error[:300]
@@ -272,7 +272,6 @@ def invoke_with_fallback(
     *,
     node_name: str,
     settings: Settings,
-    alternate_fallbacks: Sequence[Any] = (),
 ) -> tuple[Any, list[dict[str, Any]]]:
     """Invoke a tool-capable model with visible 429 retry and fallback telemetry."""
     telemetry: list[dict[str, Any]] = []
@@ -285,22 +284,10 @@ def invoke_with_fallback(
     except ModelInvocationError:
         if fallback is None:
             raise
-    fallbacks = ([fallback] if fallback is not None else []) + list(alternate_fallbacks)
-    fallback_error: ModelInvocationError | None = None
-    for candidate in fallbacks:
-        try:
-            response = _invoke_with_retry(
-                candidate, prompt, node_name=node_name, role="fallback", settings=settings,
-                telemetry=telemetry, first_attempt=len(telemetry) + 1,
-            )
-            return response, telemetry
-        except ModelInvocationError as exc:
-            fallback_error = exc
-            if _is_invalid_model(exc.original):
-                raise
-    if fallback_error is not None:
-        raise ModelInvocationError(fallback_error.original, telemetry) from fallback_error.original
-    raise ModelInvocationError(ValueError("No fallback Gemini model is configured."), telemetry)
+    return _invoke_with_retry(
+        fallback, prompt, node_name=node_name, role="fallback", settings=settings,
+        telemetry=telemetry, first_attempt=len(telemetry) + 1,
+    ), telemetry
 
 
 def structured_call(
@@ -339,7 +326,7 @@ def structured_call(
                     attempts[-1]["error_class"] = type(parse_error).__name__
                     attempts[-1]["error_message"] = " ".join(str(parse_error).split())[:300]
                     attempts[-1]["malformed_response_prefix"] = str(getattr(raw_message, "content", raw_message))[:300]
-                    for secret in (configured.gemini_api_key, *configured.gemini_extra_api_keys, configured.adzuna_app_id, configured.adzuna_app_key, configured.jooble_api_key, configured.langsmith_api_key):
+                    for secret in (configured.gemini_api_key, configured.adzuna_app_id, configured.adzuna_app_key, configured.jooble_api_key, configured.langsmith_api_key):
                         if secret:
                             attempts[-1]["error_message"] = attempts[-1]["error_message"].replace(secret, "[REDACTED]")
                             attempts[-1]["malformed_response_prefix"] = attempts[-1]["malformed_response_prefix"].replace(secret, "[REDACTED]")
@@ -353,7 +340,7 @@ def structured_call(
                 attempts[-1]["error_class"] = type(exc).__name__
                 attempts[-1]["error_message"] = " ".join(str(exc).split())[:300]
                 attempts[-1]["malformed_response_prefix"] = str(getattr(result, "content", result))[:300]
-                for secret in (configured.gemini_api_key, *configured.gemini_extra_api_keys, configured.adzuna_app_id, configured.adzuna_app_key, configured.jooble_api_key, configured.langsmith_api_key):
+                for secret in (configured.gemini_api_key, configured.adzuna_app_id, configured.adzuna_app_key, configured.jooble_api_key, configured.langsmith_api_key):
                     if secret:
                         attempts[-1]["error_message"] = attempts[-1]["error_message"].replace(secret, "[REDACTED]")
                         attempts[-1]["malformed_response_prefix"] = attempts[-1]["malformed_response_prefix"].replace(secret, "[REDACTED]")
@@ -387,16 +374,9 @@ def structured_call(
             ) from call_error
 
     fallback_error: Exception | None = None
-    # Additional demo keys are supplied locally through GEMINI_EXTRA_API_KEYS.
-    # They are never included in model names, telemetry, or error messages.
-    key_pool = [configured.gemini_api_key, *configured.gemini_extra_api_keys]
-    for key_index, api_key in enumerate(key_pool):
-        if not api_key:
-            continue
+    if configured.gemini_api_key:
         try:
-            fallback_output = invoke("fallback", original_messages, len(attempts) + 1, api_key=api_key)
-            if key_index:
-                attempts[-1]["note"] = "validated using alternate configured API key"
+            fallback_output = invoke("fallback", original_messages, len(attempts) + 1)
             return StructuredCallResult(fallback_output, attempts)
         except Exception as exc:
             fallback_error = exc

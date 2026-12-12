@@ -37,10 +37,6 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
         if settings.gemini_fallback_model
         else None
     )
-    alternate_tool_models = [
-        get_llm("fallback", temperature=0.1, settings=settings, api_key=key).bind_tools([search_tool])
-        for key in settings.gemini_extra_api_keys
-    ] if settings.gemini_fallback_model else []
 
     def plan_search(state: dict[str, Any]) -> dict[str, Any]:
         """Generate a bounded plan from the normalized request context."""
@@ -212,7 +208,7 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
         try:
             response, llm_telemetry = invoke_with_fallback(
                 tool_model, fallback_tool_model, messages,
-                node_name="fetch_agent", settings=settings, alternate_fallbacks=alternate_tool_models,
+                node_name="fetch_agent", settings=settings,
             )
         except ModelInvocationError as failure:
             attempts = failure.telemetry

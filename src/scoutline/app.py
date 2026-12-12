@@ -261,7 +261,7 @@ def _safe_error(exc: Exception) -> str:
 
 def _redacted_provider_message(exc: Exception, settings: Settings) -> str:
     message = " ".join(str(exc).split())
-    for secret in (settings.gemini_api_key, *settings.gemini_extra_api_keys, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key):
+    for secret in (settings.gemini_api_key, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key):
         if secret:
             message = message.replace(secret, "[REDACTED]")
     return message[:160]

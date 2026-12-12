@@ -24,7 +24,7 @@ def main() -> int:
             checks.append((label, True, f"OK in {perf_counter() - started:.2f}s; response length {len(str(reply.content))} characters"))
         except Exception as exc:  # noqa: BLE001 - the preflight reports service failures and continues.
             detail = " ".join(str(exc).split())[:180]
-            for key in (settings.gemini_api_key, *settings.gemini_extra_api_keys, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key):
+            for key in (settings.gemini_api_key, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key):
                 if key:
                     detail = detail.replace(key, "[REDACTED]")
             checks.append((label, False, f"{type(exc).__name__}: {detail}"))
