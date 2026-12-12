@@ -274,6 +274,9 @@ def compute_salary_stats(
         predicted_count=len(predicted),
         total_with_any_salary=len(raw_salaries),
         disclosed_share_pct=(len(disclosed) / len(postings) * 100.0) if postings else 0.0,
+        no_salary_share_pct=(
+            (len(postings) - len(raw_salaries)) / len(postings) * 100.0 if postings else 0.0
+        ),
         currency=target_currency.upper(),
         period="annual",
         median=median(values) if values else None,
@@ -288,6 +291,7 @@ def compute_salary_stats(
             "predicted_count": predicted_ids,
             "total_with_any_salary": any_salary_ids,
             "disclosed_share_pct": all_relevant_ids,
+            "no_salary_share_pct": all_relevant_ids,
             "median": used_ids,
             "p25": used_ids if p25 is not None else [],
             "p75": used_ids if p75 is not None else [],

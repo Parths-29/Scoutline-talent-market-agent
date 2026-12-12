@@ -164,7 +164,10 @@ def build_brief_nodes(settings: Settings) -> dict[str, Any]:
                 [
                     SystemMessage(content=BRIEF_WRITER_PROMPT),
                     HumanMessage(content=json.dumps(message_payload, ensure_ascii=False)),
-                    *([HumanMessage(content=f"Repair these verification problems without changing unsupported numbers: {repair_message}")] if repair_message else []),
+                    *([HumanMessage(content=(
+                        "Correct these verification problems. Remove any unsupported numeric claims and use only values "
+                        f"present in MarketStats: {repair_message}"
+                    ))] if repair_message else []),
                 ],
                 node_name="write_brief",
                 settings=settings,
@@ -198,6 +201,26 @@ def build_brief_nodes(settings: Settings) -> dict[str, Any]:
                 ],
             }
         brief = outcome.output
+        valid_ids = {posting.uid for posting in state.get("unique_postings", [])}
+        normalized_insights = []
+        for insight in brief.insights:
+            if insight.category == "compensation":
+                evidence_ids = stats.salary.evidence_by_metric.get("disclosed_count", [])
+            else:
+                evidence_ids = [uid for uid in dict.fromkeys(insight.evidence_ids) if uid in valid_ids]
+            evidence_count = len(evidence_ids)
+            confidence_count = stats.salary.disclosed_count if insight.category == "compensation" else evidence_count
+            normalized_insights.append(insight.model_copy(update={
+                "evidence_ids": evidence_ids,
+                "supporting_posting_count": evidence_count,
+                "confidence": confidence_for(
+                    insight.category,
+                    confidence_count,
+                    broadening_steps_taken=len(state.get("broadening_steps_taken", [])),
+                    predicted_only=stats.salary.used_predicted_fallback if insight.category == "compensation" else False,
+                ),
+            }))
+        brief = brief.model_copy(update={"insights": normalized_insights})
         telemetry_history = [*state.get("telemetry", []), *outcome.telemetry]
         model_audit = _model_audit(telemetry_history, settings)
         batch_errors = [

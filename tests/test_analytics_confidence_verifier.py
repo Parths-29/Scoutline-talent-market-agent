@@ -169,3 +169,14 @@ def test_verifier_flags_salary_band_that_does_not_match_quartiles() -> None:
 
     assert any("does not match market p25" in problem for problem in problems)
     assert any("does not match market p75" in problem for problem in problems)
+
+
+def test_verifier_rejects_ungrounded_numbers_and_mismatched_evidence_count() -> None:
+    brief = sample_brief()
+    brief.insights[1].finding = "SQL appears in 91.95 percent of postings."
+    brief.insights[1].supporting_posting_count = 23
+
+    problems = verify_brief(brief, sample_stats(), {f"adzuna:{index}" for index in range(50)})
+
+    assert any("ungrounded number 91.95" in problem for problem in problems)
+    assert any("supporting count does not match" in problem for problem in problems)

@@ -86,6 +86,7 @@ class SalaryStats(DescribedModel):
     predicted_count: int = Field(ge=0, description="Count of postings with source-predicted salary data.")
     total_with_any_salary: int = Field(ge=0, description="Number of postings with disclosed or predicted salary data.")
     disclosed_share_pct: float = Field(ge=0, le=100, description="Share of relevant postings that disclose pay.")
+    no_salary_share_pct: float = Field(default=0, ge=0, le=100, description="Share of relevant postings with neither disclosed nor predicted salary data.")
     currency: str = Field(description="Single ISO 4217 currency used for reported salary statistics.")
     period: SalaryPeriod = Field(default="annual", description="Common time unit used for reported salary statistics.")
     median: float | None = Field(default=None, ge=0, description="Median disclosed salary in the selected currency and period.")

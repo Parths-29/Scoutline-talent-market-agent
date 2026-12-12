@@ -305,7 +305,7 @@ def test_failed_brief_repair_keeps_first_draft_and_finishes(monkeypatch) -> None
     from scoutline.nodes import brief
 
     def fail_repair(schema, messages, **kwargs):
-        if schema is MarketBrief and any("Repair these verification problems" in str(message.content) for message in messages):
+        if schema is MarketBrief and any("Correct these verification problems" in str(message.content) for message in messages):
             raise StructuredCallError("fallback unavailable", [{"node": "write_brief", "note": "failed"}])
         return _fake_structured(schema, messages, **kwargs)
 

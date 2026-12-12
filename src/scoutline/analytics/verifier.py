@@ -3,9 +3,26 @@
 from __future__ import annotations
 
 import math
+import re
+from typing import Any
 
 from scoutline.analytics.confidence import confidence_for
 from scoutline.schemas import MarketBrief, MarketStats
+
+_NUMBER = re.compile(r"(?<![\w:])[-+]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?%?(?![\w:])")
+
+
+def _numeric_stats(value: Any) -> set[float]:
+    """Collect numeric values from deterministic statistics, excluding booleans."""
+    if isinstance(value, bool):
+        return set()
+    if isinstance(value, (int, float)):
+        return {float(value), round(float(value), 2)}
+    if isinstance(value, dict):
+        return set().union(*(_numeric_stats(child) for child in value.values())) if value else set()
+    if isinstance(value, (list, tuple)):
+        return set().union(*(_numeric_stats(child) for child in value)) if value else set()
+    return set()
 
 
 def verify_brief(
@@ -17,6 +34,7 @@ def verify_brief(
     problems: list[str] = []
     total = stats.demand.total_relevant
     broadening = len(brief.run_notes.broadening_steps_taken)
+    grounded_numbers = _numeric_stats(stats.model_dump(mode="json")) | {2.0, 3.0, 7.0, 30.0}
 
     if brief.hiring_outlook is None or brief.hiring_outlook.rating not in {
         "Favourable",
@@ -36,6 +54,10 @@ def verify_brief(
         if insight.supporting_posting_count > total:
             problems.append(
                 f"Insight {index} supporting count {insight.supporting_posting_count} exceeds {total} relevant postings."
+            )
+        if insight.supporting_posting_count != len(set(insight.evidence_ids)):
+            problems.append(
+                f"Insight {index} supporting count does not match its distinct evidence IDs."
             )
 
         if insight.category == "compensation":
@@ -75,4 +97,18 @@ def verify_brief(
         problems.append(
             f"Recommended salary period {band.period} does not match stats period {stats.salary.period}."
         )
+
+    narrative_fields = [brief.summary, brief.hiring_outlook.reason]
+    narrative_fields.extend(insight.finding for insight in brief.insights)
+    narrative_fields.extend(insight.caveat for insight in brief.insights if insight.caveat)
+    narrative_fields.extend((
+        brief.recommendations.ad_strategy_tip,
+        brief.recommendations.recommended_salary_band.rationale,
+    ))
+    for text in narrative_fields:
+        for match in _NUMBER.finditer(text):
+            token = match.group().rstrip("%")
+            number = float(token.replace(",", ""))
+            if not any(math.isclose(number, candidate, abs_tol=0.005) for candidate in grounded_numbers):
+                problems.append(f"Brief contains ungrounded number {match.group()}.")
     return problems
