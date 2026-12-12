@@ -37,6 +37,7 @@ def is_agency_heuristic(posting: RawJobPosting) -> bool:
 def compute_demand_stats(
     postings: list[RawJobPosting],
     now: datetime | None = None,
+    agency_by_posting: dict[str, bool | None] | None = None,
 ) -> DemandStats:
     """Compute posting volume, recency, employer counts, and agency heuristic shares."""
     current = _utc(now or datetime.now(UTC))
@@ -58,7 +59,9 @@ def compute_demand_stats(
         key = employer_name.casefold()
         employers[key].append(uid)
         display_names.setdefault(key, employer_name)
-        if is_agency_heuristic(posting):
+        classified = (agency_by_posting or {}).get(uid)
+        is_agency = is_agency_heuristic(posting) if classified is None else classified
+        if is_agency:
             agency_ids.append(uid)
 
     ordered_employers = sorted(
@@ -99,10 +102,11 @@ def compute_market_stats(
     *,
     now: datetime | None = None,
     skills_by_posting: dict[str, set[str]] | None = None,
+    agency_by_posting: dict[str, bool | None] | None = None,
     broadening_steps_taken: int = 0,
 ) -> MarketStats:
     """Assemble a fully deterministic market statistics object with evidence IDs."""
-    demand = compute_demand_stats(postings, now)
+    demand = compute_demand_stats(postings, now, agency_by_posting)
     by_uid = skills_by_posting or {}
     posting_skills = [
         (
@@ -115,7 +119,7 @@ def compute_market_stats(
     salary = compute_salary_stats(postings, target_currency)
 
     quality_notes = [
-        "Agency versus direct-employer shares are keyword heuristics based on employer names and snippets, not verified employer types."
+        "Agency versus direct-employer shares use explicit text classification when available and keyword heuristics otherwise; these employer types are not independently verified."
     ]
     if broadening_steps_taken:
         quality_notes.append(

@@ -50,11 +50,14 @@ class ScoutState(TypedDict, total=False):
     seniority: str | None  # Requested experience level, or None when the user did not specify it.
     work_mode: str  # Requested remote, hybrid, on-site, any, or unknown arrangement.
     target_currency: str  # Currency requested for salary analysis and recommendations.
+    target_currency_explicit: bool  # Whether the user explicitly selected the reporting currency.
+    target_currency_from_store: bool  # Whether a configured preference Store supplied the currency.
 
     is_clear: bool  # Records whether the request can proceed without clarification.
     clarity_assessment: Any  # Structured assessment that explains ambiguity and normalized role/location.
     clarifying_questions: list[str]  # Questions already presented to resolve request ambiguity.
     clarification_answers: Annotated[list[str], add]  # Answers append across clarification rounds.
+    questions_asked: Annotated[list[str], add]  # Every clarification prompt shown to the human, in order.
     clarification_rounds: int  # Number of times the graph has paused to clarify the request.
 
     search_plan: SearchPlan  # Current query plan, including title variants and search limits.

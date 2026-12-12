@@ -333,6 +333,7 @@ def build_search_jobs_tool(
     *,
     results_per_page: int = 50,
     max_total_raw_postings: int = 300,
+    max_pages_per_query: int = 5,
 ):
     """Create the model-callable tool with an injectable router for testing."""
     if router is None:
@@ -358,17 +359,23 @@ def build_search_jobs_tool(
         """
         raw_postings = raw_postings or []
         available = max(0, max_total_raw_postings - len(raw_postings))
-        outcomes = router.search_pages(
-            query,
-            location,
-            country_code,
-            pages,
-            results_per_page,
-            max_age_days,
-            remaining_cap=available,
-        )
+        try:
+            outcomes = router.search_pages(
+                query,
+                location,
+                country_code,
+            min(pages, max_pages_per_query),
+                results_per_page,
+                max_age_days,
+                remaining_cap=available,
+            )
+        except JobSourceError as exc:
+            # Preserve a concise source failure in state instead of making the tool loop lose it.
+            outcomes = []
+            errors = [str(exc)]
+        else:
+            errors = [outcome.error for outcome in outcomes if outcome.error]
         postings = [posting for outcome in outcomes for posting in outcome.postings]
-        errors = [outcome.error for outcome in outcomes if outcome.error]
         providers = list(dict.fromkeys(outcome.provider for outcome in outcomes if outcome.provider))
         titles = list(dict.fromkeys(posting.title for posting in postings))[:4]
         page_providers = ", ".join(

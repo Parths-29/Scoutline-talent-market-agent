@@ -21,10 +21,10 @@ The checkpoint database is stored at `data/checkpoints.db` by default. The appli
 ## Run from the command line
 
 ```powershell
-scoutline "Data analyst in Bangalore"
+python -m scoutline.cli "Data Analyst, Bangalore"
 ```
 
-The CLI pauses for clarifying answers when needed, presents the proposed search plan for approval, then prints the finished brief. It writes `<thread-id>.json` and `<thread-id>.md` under `outputs/` by default. Pass `--output-dir PATH` to choose another location.
+The CLI pauses for clarifying answers when needed, presents the proposed search plan for approval, and prints progress by node. It writes `<thread-id>.json` and `<thread-id>.md` under `outputs/` by default. Use `--thread-id` to resume an existing run, `--auto-approve-plan` for sample generation, or `--json-out PATH` and `--md-out PATH` to set output files.
 
 ## HTTP API
 
