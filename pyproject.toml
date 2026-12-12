@@ -14,11 +14,23 @@ dependencies = [
   "pydantic==2.12.5",
   "python-dotenv==1.2.1",
   "rapidfuzz==3.14.3",
+  "email-validator==2.3.0",
   "uvicorn==0.40.0",
 ]
 
+[project.optional-dependencies]
+auth = [
+  "argon2-cffi==25.1.0",
+  "pymongo==4.18.2",
+]
+mongo-checkpointer = [
+  "langgraph-checkpoint-mongodb==0.5.1",
+  "langchain-mongodb==0.8.0",
+  "pymongo==4.18.2",
+]
+
 [dependency-groups]
-dev = ["pytest==9.0.2", "ruff==0.14.10"]
+dev = ["pytest==9.0.2", "ruff==0.14.10", "mongomock==4.3.0"]
 
 [project.scripts]
 scoutline = "scoutline.cli:main"

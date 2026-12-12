@@ -119,11 +119,36 @@ def build_graph(
         {"write_brief": "write_brief", "end": END},
     )
 
-    saver = checkpointer or (InMemorySaver() if in_memory else _persistent_saver(configured))
+    saver = checkpointer or (InMemorySaver() if in_memory else create_checkpointer(configured))
     return builder.compile(checkpointer=saver, store=store)
 
 
-def _persistent_saver(settings: Settings) -> SqliteSaver:
+def create_checkpointer(settings: Settings | None = None) -> Any:
+    """Choose the configured saver, importing Mongo support only when selected."""
+    configured = settings or load_settings()
+    if configured.checkpoint_backend == "mongo":
+        from langgraph.checkpoint.mongodb import MongoDBSaver
+
+        from scoutline.db import get_mongo_client
+
+        client = get_mongo_client(configured.mongodb_uri)
+        try:
+            client.admin.command("ping")
+        except Exception:  # noqa: BLE001 - driver errors can contain the URI.
+            raise RuntimeError("Unable to connect to MongoDB; check the URI and network access.") from None
+        try:
+            saver = MongoDBSaver(
+                client,
+                db_name=configured.mongodb_db,
+                serde=JsonPlusSerializer(allowed_msgpack_modules=_CHECKPOINT_SCHEMA_TYPES),
+            )
+        except Exception:  # noqa: BLE001 - saver setup errors may include database details.
+            raise RuntimeError("Unable to initialize the MongoDB graph checkpointer.") from None
+        return saver
+    return _sqlite_saver(configured)
+
+
+def _sqlite_saver(settings: Settings) -> SqliteSaver:
     """Open the configured SQLite file and retain its connection for graph use."""
     settings.checkpoint_db_path.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(str(settings.checkpoint_db_path), check_same_thread=False)
@@ -137,6 +162,7 @@ def _persistent_saver(settings: Settings) -> SqliteSaver:
 
 __all__ = [
     "build_graph",
+    "create_checkpointer",
     "route_after_clarity",
     "route_after_dedupe",
     "route_after_fetch_agent",

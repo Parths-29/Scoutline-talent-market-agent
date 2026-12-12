@@ -11,11 +11,14 @@ import uuid
 from collections import defaultdict, deque
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from langgraph.types import Command
@@ -267,7 +270,10 @@ def _redacted_provider_message(exc: Exception, settings: Settings) -> str:
     return message[:160]
 
 
-def _run_graph(graph, command: Any, config: dict[str, Any], thread_id: str, release_slot: bool = True) -> None:
+def _run_graph(
+    graph, command: Any, config: dict[str, Any], thread_id: str,
+    release_slot: bool = True, on_finish: Callable[[], None] | None = None,
+) -> None:
     try:
         for _ in graph.stream(command, config=config, stream_mode="updates"):
             pass
@@ -280,6 +286,11 @@ def _run_graph(graph, command: Any, config: dict[str, Any], thread_id: str, rele
         except Exception:  # noqa: BLE001 - a failed failure-write must not escape the worker.
             logger.error("Unable to persist safe run failure thread_id=%s", thread_id)
     finally:
+        if on_finish is not None:
+            try:
+                on_finish()
+            except Exception as exc:  # noqa: BLE001 - a failed index update must not strand the worker.
+                logger.error("Unable to update run history (%s).", type(exc).__name__)
         if release_slot:
             _run_slots.release()
         lock = _resume_locks.get(thread_id)
@@ -302,14 +313,117 @@ def _rate_check(ip: str) -> None:
 def create_app(
     *, graph_factory: Callable[[], Any] | None = None,
     settings_provider: Callable[[], Settings] = load_settings,
+    auth_store_factory: Callable[[], Any] | None = None,
 ) -> FastAPI:
     """Create the API; factories make the full HTTP contract testable with fake graphs."""
-    api = FastAPI(title="Scoutline API", description="Evidence-backed talent market research")
+    from scoutline.auth import (
+        AuthService,
+        Principal,
+        check_csrf,
+        next_reset,
+        register_auth_routes,
+        release_usage,
+        reserve_usage,
+        validate_auth_settings,
+    )
+
+    @asynccontextmanager
+    async def lifespan(application: FastAPI):
+        settings = settings_provider()
+        validate_auth_settings(settings)
+        if settings.auth_mode != "off":
+            if auth_store_factory is not None:
+                store = auth_store_factory()
+                store.create_indexes()
+            else:
+                from scoutline.db import create_mongo_collections
+
+                store = create_mongo_collections(settings)
+            application.state.auth_store = store
+        if settings.checkpoint_backend == "mongo" and graph_factory is None:
+            graph()
+        yield
+
+    api = FastAPI(title="Scoutline API", description="Evidence-backed talent market research", lifespan=lifespan)
+    api.state.auth_store = None
     if os.getenv("API_DEV_CORS", "false").lower() in {"1", "true", "yes"}:
         api.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_methods=["*"], allow_headers=["*"])
 
     def graph():
         return graph_factory() if graph_factory else _graph()
+
+    def store_provider(request: Request):
+        store = request.app.state.auth_store
+        if store is None:
+            raise HTTPException(status_code=404, detail={"code": "auth_disabled", "message": "Accounts are disabled."})
+        return store
+
+    def current_owner(request: Request, *, required: bool = True):
+        settings = settings_provider()
+        if settings.auth_mode == "off":
+            return None
+        store = store_provider(request)
+        principal = AuthService(settings, store).principal(request)
+        if principal is None or (settings.auth_mode == "required" and principal.owner_type != "user"):
+            if required:
+                raise HTTPException(status_code=401, detail={"code": "auth_required", "message": "Sign in to continue."})
+            return None
+        return principal
+
+    def check_run_owner(request: Request, thread_id: str):
+        owner = current_owner(request)
+        if owner is None:
+            return None
+        replay_run = _replay_runs.get(thread_id)
+        if replay_run is not None:
+            if replay_run.get("owner_id") == owner.owner_id and replay_run.get("owner_type") == owner.owner_type:
+                return owner
+            raise HTTPException(status_code=404, detail="Research run was not found.")
+        run = store_provider(request).runs_index.find_one({"thread_id": thread_id, "owner_id": owner.owner_id, "owner_type": owner.owner_type})
+        if not run:
+            raise HTTPException(status_code=404, detail="Research run was not found.")
+        return owner
+
+    def run_index_callback(current_graph, thread_id: str):
+        store = api.state.auth_store
+        if store is None:
+            return None
+
+        def update() -> None:
+            snapshot = current_graph.get_state(_config(thread_id))
+            values = snapshot.values or {}
+            brief = values.get("market_brief")
+            if values.get("run_error"):
+                status = "error"
+            elif _interrupt(snapshot):
+                status = "paused"
+            elif brief and not snapshot.next:
+                status = "done"
+            else:
+                status = "running"
+            summary = {"status": status}
+            if brief is not None:
+                summary.update({
+                    "role": brief.role, "location": brief.location,
+                    "outlook": brief.hiring_outlook.rating,
+                    "confidence_tags": [item.confidence for item in brief.insights],
+                    "relevant_postings_count": brief.run_notes.unique_relevant_postings_analyzed,
+                    "summary": brief.summary[:500],
+                })
+            store.runs_index.update_one({"thread_id": thread_id}, {"$set": summary})
+
+        return update
+
+    register_auth_routes(api, settings_provider, store_provider)
+
+    @api.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        return response
 
     @api.middleware("http")
     async def request_log(request: Request, call_next):
@@ -320,7 +434,17 @@ def create_app(
 
     @api.exception_handler(HTTPException)
     async def http_error(_request: Request, exc: HTTPException):
-        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+        content = exc.detail if isinstance(exc.detail, dict) else {"detail": exc.detail}
+        return JSONResponse(status_code=exc.status_code, content=content)
+
+    @api.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        if request.url.path.startswith("/api/auth/"):
+            errors = [{"loc": error.get("loc", []), "msg": error.get("msg", "Invalid value"), "type": error.get("type", "value_error")} for error in exc.errors()]
+            return JSONResponse(status_code=422, content={"detail": errors})
+        from fastapi.exception_handlers import request_validation_exception_handler
+
+        return await request_validation_exception_handler(request, exc)
 
     @api.get("/health")
     def health(deep: bool = False):
@@ -365,13 +489,53 @@ def create_app(
 
     @api.post("/api/runs", status_code=202)
     def start_run(body: StartRunRequest, request: Request):
-        return _start_run(body.request, body.currency, body.seniority, body.work_mode, request)
+        owner = current_owner(request) if settings_provider().auth_mode != "off" else None
+        if settings_provider().auth_mode != "off":
+            check_csrf(request)
+        return _start_run(body.request, body.currency, body.seniority, body.work_mode, request, owner)
 
-    def _start_run(raw_request: str, currency: str | None, seniority: str | None, work_mode: str, request: Request):
+    def _start_run(
+        raw_request: str, currency: str | None, seniority: str | None, work_mode: str,
+        request: Request, owner: Principal | None = None,
+    ):
+        settings = settings_provider()
+        if not settings.runs_enabled:
+            raise HTTPException(status_code=503, detail={"code": "runs_disabled", "message": "Research runs are temporarily disabled. Please try again later."})
         _rate_check(request.client.host if request.client else "unknown")
         if not _run_slots.acquire(blocking=False):
             raise HTTPException(status_code=429, detail="The service is at its concurrent run limit. Try again shortly.")
         thread_id = str(uuid.uuid4())
+        store = api.state.auth_store if owner is not None else None
+        if owner is not None:
+            limit = settings.guest_runs_per_day if owner.owner_type == "guest" else settings.user_runs_per_day
+            try:
+                reserved, which, effective_limit = reserve_usage(
+                    store, owner.owner_id, limit, settings.global_runs_per_day,
+                )
+            except Exception as exc:  # noqa: BLE001 - hide database details from the client.
+                _run_slots.release()
+                logger.error("Unable to reserve run quota (%s).", type(exc).__name__)
+                raise HTTPException(status_code=503, detail={"code": "quota_store_unavailable", "message": "The run could not start. Try again later."}) from None
+            if not reserved:
+                _run_slots.release()
+                reset_at = next_reset()
+                if which == "global":
+                    effective_limit = settings.global_runs_per_day
+                raise HTTPException(status_code=429, detail={
+                    "code": "quota_exceeded", "limit": effective_limit,
+                    "resets_at": reset_at.isoformat(),
+                    "message": "The daily research-run limit has been reached. Try again after the UTC reset.",
+                })
+            try:
+                store.runs_index.insert_one({
+                    "thread_id": thread_id, "owner_id": owner.owner_id, "owner_type": owner.owner_type,
+                    "request": raw_request, "created_at": datetime.now(UTC), "status": "running",
+                })
+            except Exception as exc:  # noqa: BLE001 - hide database details from the client.
+                release_usage(store, owner.owner_id)
+                _run_slots.release()
+                logger.error("Unable to record run ownership (%s).", type(exc).__name__)
+                raise HTTPException(status_code=503, detail={"code": "run_index_unavailable", "message": "The run could not be recorded. Try again later."}) from None
         initial = {
             "raw_request": raw_request, "target_currency": currency.upper() if currency else None,
             "seniority": seniority, "work_mode": work_mode,
@@ -382,15 +546,23 @@ def create_app(
             "plan_edited_by_user": False,
         }
         try:
-            _executor.submit(_run_graph, graph(), initial, _config(thread_id), thread_id)
+            current_graph = graph()
+            _executor.submit(
+                _run_graph, current_graph, initial, _config(thread_id), thread_id,
+                **({"on_finish": run_index_callback(current_graph, thread_id)} if store else {}),
+            )
         except Exception as exc:
+            if store is not None and owner is not None:
+                store.runs_index.delete_one({"thread_id": thread_id, "owner_id": owner.owner_id})
+                release_usage(store, owner.owner_id)
             _run_slots.release()
             logger.error("Unable to start research worker (%s)", type(exc).__name__)
             raise HTTPException(status_code=500, detail="Unable to start the research run.") from exc
         return {"thread_id": thread_id, "status": "running"}
 
     @api.get("/api/runs/{thread_id}")
-    def get_run(thread_id: str):
+    def get_run(thread_id: str, request: Request):
+        check_run_owner(request, thread_id)
         if thread_id in _replay_runs:
             run = _replay_runs[thread_id]
             if run["phase"] == "clarification":
@@ -403,12 +575,15 @@ def create_app(
         return _public_state(thread_id, _snapshot(thread_id, graph()))
 
     @api.post("/api/replay", status_code=202)
-    def start_replay():
+    def start_replay(request: Request):
         """Create an explicitly labelled local replay with the normal two pauses."""
+        owner = current_owner(request) if settings_provider().auth_mode != "off" else None
+        if settings_provider().auth_mode != "off":
+            check_csrf(request)
         if os.getenv("DEMO_REPLAY", "false").strip().lower() not in {"1", "true", "yes"}:
             raise HTTPException(status_code=404, detail="Saved replay mode is disabled. Set DEMO_REPLAY=true to enable it.")
         thread_id = f"replay-{uuid.uuid4()}"
-        _replay_runs[thread_id] = {"phase": "clarification"}
+        _replay_runs[thread_id] = {"phase": "clarification", "owner_id": owner.owner_id if owner else None, "owner_type": owner.owner_type if owner else None}
         return {"thread_id": thread_id, "status": "paused", "replay": True,
             "interrupt": {"type": "clarification", "questions": ["This is a saved demo. Press Continue to view the sample search plan."]}}
 
@@ -423,7 +598,10 @@ def create_app(
         raise HTTPException(status_code=404, detail="Research run was not found.")
 
     @api.post("/api/runs/{thread_id}/resume")
-    def resume_run(thread_id: str, body: ResumeRunRequest):
+    def resume_run(thread_id: str, body: ResumeRunRequest, request: Request):
+        check_run_owner(request, thread_id)
+        if settings_provider().auth_mode != "off":
+            check_csrf(request)
         if thread_id in _replay_runs:
             run = _replay_runs[thread_id]
             run["phase"] = "plan_approval" if run["phase"] == "clarification" else "done"
@@ -450,7 +628,10 @@ def create_app(
                     raise HTTPException(status_code=409, detail="Plan approval requires 'approve' or a valid edited search plan.")
             if not _run_slots.acquire(blocking=False):
                 raise HTTPException(status_code=429, detail="The service is at its concurrent run limit. Try again shortly.")
-            _executor.submit(_run_graph, current_graph, Command(resume=value), _config(thread_id), thread_id)
+            _executor.submit(
+                _run_graph, current_graph, Command(resume=value), _config(thread_id), thread_id,
+                **({"on_finish": run_index_callback(current_graph, thread_id)} if api.state.auth_store else {}),
+            )
             return {"status": "running"}
         except Exception:
             if lock.locked():
@@ -458,8 +639,11 @@ def create_app(
             raise
 
     @api.post("/api/runs/{thread_id}/retry", status_code=202)
-    def retry_run(thread_id: str):
+    def retry_run(thread_id: str, request: Request):
         """Clear the persisted worker error and continue from the last checkpoint."""
+        check_run_owner(request, thread_id)
+        if settings_provider().auth_mode != "off":
+            check_csrf(request)
         lock = _resume_locks[thread_id]
         if not lock.acquire(blocking=False):
             raise HTTPException(status_code=409, detail="A response is already being processed for this run.")
@@ -474,7 +658,10 @@ def create_app(
                 raise HTTPException(status_code=429, detail="The service is at its concurrent run limit. Try again shortly.")
             config = _config(thread_id)
             current_graph.update_state(config, {"run_error": ""})
-            _executor.submit(_run_graph, current_graph, None, config, thread_id)
+            _executor.submit(
+                _run_graph, current_graph, None, config, thread_id,
+                **({"on_finish": run_index_callback(current_graph, thread_id)} if api.state.auth_store else {}),
+            )
             return {"thread_id": thread_id, "status": "running"}
         except Exception:
             if lock.locked():
@@ -483,7 +670,8 @@ def create_app(
 
     @api.get("/api/evidence/{thread_id}/{posting_uid}")
     @api.get("/evidence/{thread_id}/{posting_uid}")
-    def get_evidence(thread_id: str, posting_uid: str):
+    def get_evidence(thread_id: str, posting_uid: str, request: Request):
+        check_run_owner(request, thread_id)
         snapshot = _snapshot(thread_id, graph())
         for posting in [*snapshot.values.get("unique_postings", []), *snapshot.values.get("raw_postings", [])]:
             if posting.uid == posting_uid:
@@ -497,18 +685,33 @@ def create_app(
         raise HTTPException(status_code=404, detail="Evidence posting was not found.")
 
     @api.get("/api/runs/{thread_id}/download.json")
-    def download_json(thread_id: str):
+    def download_json(thread_id: str, request: Request):
+        check_run_owner(request, thread_id)
         state = _public_state(thread_id, _snapshot(thread_id, graph()))
         if state["status"] != "done":
             raise HTTPException(status_code=409, detail="The brief is not ready for download.")
         return Response(content=__import__("json").dumps(state["brief"], ensure_ascii=False, indent=2), media_type="application/json", headers={"Content-Disposition": f'attachment; filename="scoutline-{thread_id}.json"'})
 
     @api.get("/api/runs/{thread_id}/download.md")
-    def download_markdown(thread_id: str):
+    def download_markdown(thread_id: str, request: Request):
+        check_run_owner(request, thread_id)
         state = _public_state(thread_id, _snapshot(thread_id, graph()))
         if state["status"] != "done":
             raise HTTPException(status_code=409, detail="The brief is not ready for download.")
         return Response(content=state["markdown"], media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="scoutline-{thread_id}.md"'})
+
+    @api.get("/api/me/runs")
+    def my_runs(request: Request):
+        owner = current_owner(request)
+        if owner is None:
+            raise HTTPException(status_code=404, detail={"code": "auth_disabled", "message": "Run history is available when accounts are enabled."})
+        rows = list(store_provider(request).runs_index.find(
+            {"owner_id": owner.owner_id, "owner_type": owner.owner_type},
+            {"_id": 0, "thread_id": 1, "request": 1, "created_at": 1, "status": 1,
+             "role": 1, "location": 1, "outlook": 1, "confidence_tags": 1,
+             "relevant_postings_count": 1, "summary": 1},
+        ).sort("created_at", -1).limit(20))
+        return {"runs": rows}
 
     # Preserve the current Copilot UI's original non-/api contract during its migration.
     def _legacy_response(thread_id: str):
@@ -542,15 +745,19 @@ def create_app(
 
     @api.post("/runs", status_code=202)
     def legacy_start(body: LegacyStartRunRequest, request: Request):
-        response = _start_run(body.raw_request, body.target_currency, body.seniority, body.work_mode, request)
+        owner = current_owner(request) if settings_provider().auth_mode != "off" else None
+        if settings_provider().auth_mode != "off":
+            check_csrf(request)
+        response = _start_run(body.raw_request, body.target_currency, body.seniority, body.work_mode, request, owner)
         return _legacy_running_response(response["thread_id"])
 
     @api.get("/runs/{thread_id}")
-    def legacy_run(thread_id: str):
+    def legacy_run(thread_id: str, request: Request):
+        check_run_owner(request, thread_id)
         return _legacy_response(thread_id)
 
     @api.post("/runs/{thread_id}/resume")
-    def legacy_resume(thread_id: str, body: ResumeRunRequest):
+    def legacy_resume(thread_id: str, body: ResumeRunRequest, request: Request):
         value = body.value
         if isinstance(value, dict) and value.get("approved") is True:
             value = value.get("plan") or "approve"
@@ -558,7 +765,7 @@ def create_app(
             value = "approve"
         elif value is False:
             raise HTTPException(status_code=409, detail="Plan approval must approve the proposed plan.")
-        resume_run(thread_id, ResumeRunRequest(value=value))
+        resume_run(thread_id, ResumeRunRequest(value=value), request)
         return _legacy_running_response(thread_id)
 
     @api.get("/", include_in_schema=False)

@@ -128,6 +128,117 @@ The brief remains readable on a phone, including its summary and hiring outlook.
 
 Scoutline stands out by combining human approval checkpoints, deterministic market calculations, explicit data-coverage caveats, and inspectable posting evidence in one workflow.
 
+## Optional: accounts and MongoDB
+
+Accounts, quotas, run history, and MongoDB graph checkpoints are optional. With
+the defaults (AUTH_MODE=off and CHECKPOINT_BACKEND=sqlite), Scoutline keeps
+its current no-login, SQLite-backed behavior. MongoDB and Argon2 packages are
+installed only when the matching extras are selected:
+
+~~~powershell
+python -m pip install -e ".[auth]"
+# Also install the optional MongoDB LangGraph checkpointer:
+python -m pip install -e ".[auth,mongo-checkpointer]"
+~~~
+
+The Python integration is langgraph-checkpoint-mongodb==0.5.1, imported as
+langgraph.checkpoint.mongodb.MongoDBSaver; the Mongo integration is pinned to
+langchain-mongodb==0.8.0 to preserve the project's Pydantic 2.12 pin.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| AUTH_MODE | off | off, guest (accounts and guests), or required (accounts only) |
+| ENV | development | development or production; production rejects unsafe auth configuration |
+| MONGODB_URI | empty | MongoDB Atlas or local connection URI; needed only for selected Mongo features |
+| MONGODB_DB | scoutline | Database for accounts, sessions, OTPs, usage, runs, and checkpoints |
+| CHECKPOINT_BACKEND | sqlite | sqlite or optional mongo LangGraph saver |
+| SESSION_SECRET | empty | At least 32 bytes when auth is enabled; random secret used for OTP HMAC digests |
+| SESSION_TTL_DAYS | 14 | Session lifetime |
+| COOKIE_SECURE | false | Add the Secure cookie attribute; set true for production HTTPS |
+| EMAIL_BACKEND | console | console (development only), brevo, resend, or smtp |
+| EMAIL_FROM | empty | Verified sender for a real email provider |
+| BREVO_API_KEY / RESEND_API_KEY | empty | Provider credential for the selected HTTP email backend |
+| SMTP_HOST, SMTP_PORT | empty / 587 | SMTP server and port |
+| SMTP_USERNAME, SMTP_PASSWORD | empty | Optional SMTP authentication |
+| SMTP_STARTTLS | true | Upgrade SMTP to TLS before authentication/sending |
+| OTP_TTL_MINUTES | 10 | One-time code expiry |
+| OTP_MAX_ATTEMPTS | 5 | Maximum verification attempts per code |
+| GUEST_RUNS_PER_DAY | 2 | Guest run limit, reset at UTC midnight |
+| USER_RUNS_PER_DAY | 10 | Verified-user run limit, reset at UTC midnight |
+| GLOBAL_RUNS_PER_DAY | 60 | Service-wide daily run limit |
+| RUNS_ENABLED | true | Kill switch; false makes new POST /api/runs requests return 503 |
+
+POST /api/auth/signup and /login send a one-time code. In development,
+EMAIL_BACKEND=console writes only the code to the server log; it is refused
+when ENV=production and auth is enabled. Brevo and Resend use their HTTPS
+transactional email APIs. SMTP uses STARTTLS by default. See
+[docs/auth_api.md](docs/auth_api.md) for request/response examples, CSRF rules,
+error codes, quota behavior, and the verified-address enumeration trade-off.
+
+### Atlas setup
+
+1. Create a MongoDB Atlas Free (formerly M0) cluster in a nearby region.
+2. Create a database user with a long, unique password; use only the Scoutline
+   database and do not reuse an Atlas account password.
+3. Add a network access rule. Atlas requires TLS and applies its IP access
+   list to database connections. Render web services use shared outbound IP
+   ranges that vary by region rather than one free static outbound address;
+   check the service's current outbound ranges and allowlist those ranges when
+   practical. If that is not workable, 0.0.0.0/0 is a broad temporary
+   workaround that allows connection attempts from any IPv4 address. It is not
+   a production security boundary. Use a strong database password, least
+   privilege, TLS, and a paid dedicated/static egress route where available.
+4. Put the URI in an untracked .env for local use or the deployment's secret
+   environment settings. Never put the URI or password in source, logs, or a
+   committed file.
+
+Atlas calls these shared tiers Free clusters in its current docs; they were
+formerly called M0. Atlas enforces TLS for database connections. Render
+publishes regional outbound IP ranges and dedicated outbound IP options. See
+[Atlas Free cluster limits](https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/),
+[Atlas network security](https://www.mongodb.com/docs/atlas/architecture/current/network-security/),
+and [Render outbound IP addresses](https://render.com/docs/outbound-ip-addresses).
+
+### Run accounts locally
+
+Set MONGODB_URI, SESSION_SECRET, and the chosen auth mode in .env. Generate a
+strong session secret in PowerShell without echoing it:
+
+~~~powershell
+$env:SESSION_SECRET = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+$env:AUTH_MODE = "guest"
+$env:ENV = "development"
+$env:EMAIL_BACKEND = "console"
+uvicorn scoutline.app:app --reload
+~~~
+
+For persistent graph pauses across restarts, also set
+CHECKPOINT_BACKEND=mongo and install .[auth,mongo-checkpointer]. The default
+SQLite path remains useful for reviewers who do not configure MongoDB. The
+interactive python scripts/auth_smoke.py check reads local .env, prompts for
+a test email/password and the console code, runs a real search, and checks that
+it appears in the owner's history. It contacts the configured model and job
+providers and writes account/run/checkpoint data to the configured database;
+run it only when you intend to create that live data.
+
+### Production checklist
+
+- Set ENV=production, AUTH_MODE=required (or deliberately guest), and a
+  generated SESSION_SECRET of at least 32 bytes.
+- Set COOKIE_SECURE=true behind HTTPS.
+- Select EMAIL_BACKEND=brevo, resend, or smtp, configure EMAIL_FROM, and store
+  provider credentials in deployment secrets. Production refuses console
+  email.
+- Configure MONGODB_URI and MONGODB_DB, use a least-privilege database user,
+  and restrict Atlas network access to deployment outbound ranges where
+  possible.
+- Keep CHECKPOINT_BACKEND=sqlite unless a durable shared database is
+  configured; use mongo to retain paused graph state across redeploys.
+- Set conservative guest, user, and global quotas; monitor the daily Gemini
+  budget and keep RUNS_ENABLED available as an operator kill switch.
+- Test sign-up, expiry, resend limits, ownership isolation, and a paused-run
+  restart/resume in the target deployment before public launch.
+
 ## Workflow and data handling
 
 - LangGraph controls clarification and search-plan approval pauses, tool calls, limited broadening retries, analysis, brief drafting, and verification.
@@ -144,7 +255,7 @@ Scoutline stands out by combining human approval checkpoints, deterministic mark
 Install the test and lint tools if needed, then run:
 
 ```powershell
-python -m pip install pytest ruff
+python -m pip install pytest ruff mongomock==4.3.0
 pytest -q
 ruff check src/scoutline tests
 ```
