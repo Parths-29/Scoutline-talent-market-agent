@@ -13,7 +13,6 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import httpx
 from dotenv import load_dotenv
 
-
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
 API_ROOT = "https://api.adzuna.com/v1/api/jobs"
@@ -63,7 +62,7 @@ def fetch(client: httpx.Client, country: str, query: str, location: str, page_si
             raise RuntimeError(f"Adzuna returned HTTP {response.status_code} for country={country}.")
         payload = response.json()
         if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
-            raise RuntimeError("Adzuna returned an unexpected JSON shape.")
+            raise TypeError("Adzuna returned an unexpected JSON shape.")
         return payload
     raise RuntimeError(f"Adzuna request failed for country={country}.")
 
@@ -91,7 +90,7 @@ def main() -> None:
         for size in page_sizes:
             try:
                 payload = fetch(client, first_country, first_query, first_location, size)
-            except RuntimeError as exc:
+            except (RuntimeError, TypeError) as exc:
                 print(f"Probe results_per_page={size}: unavailable ({exc})")
                 continue
             actual = len(payload["results"])
@@ -100,10 +99,9 @@ def main() -> None:
             largest_successful_request = max(largest_successful_request or 0, size)
             if first_payload is None:
                 first_payload = payload
-            if actual >= size:
-                if largest_complete_size is None or size > largest_complete_size:
-                    largest_complete_size = size
-                    complete_payload = payload
+            if actual >= size and (largest_complete_size is None or size > largest_complete_size):
+                largest_complete_size = size
+                complete_payload = payload
         if first_payload is None:
             raise SystemExit("No Adzuna page-size probe succeeded; no fixture was written.")
         saved_first = complete_payload or first_payload
@@ -115,7 +113,7 @@ def main() -> None:
         country, query, location, filename = queries[1]
         try:
             payload = fetch(client, country, query, location, largest_complete_size or 20)
-        except RuntimeError as exc:
+        except (RuntimeError, TypeError) as exc:
             raise SystemExit(f"Second requested query failed: {exc}") from exc
         (FIXTURES / filename).write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         describe(query, payload)
