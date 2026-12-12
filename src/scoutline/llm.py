@@ -24,23 +24,25 @@ SchemaT = TypeVar("SchemaT", bound=BaseModel)
 class _TokenBucket:
     """Process-wide request bucket so concurrent graph threads cannot burst."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, clock=monotonic, waiter=None) -> None:
         self._lock = threading.Lock()
+        self._clock = clock
+        self._waiter = waiter or threading.Event()
         self._tokens = 1.0
-        self._updated = monotonic()
+        self._updated = self._clock()
 
     def acquire(self, rpm: int) -> None:
         rate = max(1, rpm) / 60.0
         while True:
             with self._lock:
-                now = monotonic()
+                now = self._clock()
                 self._tokens = min(1.0, self._tokens + (now - self._updated) * rate)
                 self._updated = now
                 if self._tokens >= 1.0:
                     self._tokens -= 1.0
                     return
                 delay = (1.0 - self._tokens) / rate
-            threading.Event().wait(delay)
+            self._waiter.wait(delay)
 
 
 _LLM_BUCKET = _TokenBucket()

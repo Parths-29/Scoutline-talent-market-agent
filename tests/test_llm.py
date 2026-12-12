@@ -223,3 +223,27 @@ def test_invalid_primary_model_fails_fast_without_fallback(monkeypatch) -> None:
     else:
         raise AssertionError("invalid model should fail")
     assert roles == ["primary"]
+
+
+def test_shared_token_bucket_paces_parallel_callers(monkeypatch) -> None:
+    import threading
+
+    clock = [100.0]
+    clock_lock = threading.Lock()
+
+    class FakeWaiter:
+        def wait(self, delay):
+            with clock_lock:
+                clock[0] += delay
+            return True
+
+    bucket = llm._TokenBucket(clock=lambda: clock[0], waiter=FakeWaiter())
+
+    threads = [threading.Thread(target=bucket.acquire, args=(60,)) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=2)
+    assert all(not thread.is_alive() for thread in threads)
+    # A capacity-one bucket admits the first caller and spaces the next three.
+    assert clock[0] >= 103.0
