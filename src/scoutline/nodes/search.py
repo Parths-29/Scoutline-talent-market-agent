@@ -24,6 +24,11 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
     # ``parallel_tool_calls`` option; passing it leaks into Gemini's request
     # config and fails before the first live search.
     tool_model = get_llm("primary", temperature=0.1, settings=settings).bind_tools([search_tool])
+    fallback_tool_model = (
+        get_llm("fallback", temperature=0.1, settings=settings).bind_tools([search_tool])
+        if settings.gemini_fallback_model
+        else None
+    )
 
     def plan_search(state: dict[str, Any]) -> dict[str, Any]:
         """Generate a bounded plan from the normalized request context."""
@@ -116,13 +121,49 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
         # the per-turn task in a user message so every invocation has content.
         # The fetch history may end with an assistant completion (for example
         # after a broadening pass), so the next user turn must come last.
-        response = tool_model.invoke([*state.get("fetch_messages", []), HumanMessage(content=prompt)])
+        messages = [*state.get("fetch_messages", []), HumanMessage(content=prompt)]
+        model_name = settings.gemini_model
+        try:
+            response = tool_model.invoke(messages)
+        except Exception as primary_error:
+            if fallback_tool_model is None:
+                raise
+            try:
+                response = fallback_tool_model.invoke(messages)
+                model_name = settings.gemini_fallback_model
+            except Exception as fallback_error:  # noqa: BLE001 - source failures should preserve the run.
+                return {
+                    "fetch_messages": [
+                        HumanMessage(content=prompt),
+                        AIMessage(content="The job search model could not continue; using postings already collected."),
+                    ],
+                    "fetch_errors": [
+                        (
+                            "Primary Gemini search model failed "
+                            f"({type(primary_error).__name__}); fallback model failed "
+                            f"({type(fallback_error).__name__})."
+                        )
+                    ],
+                    "telemetry": [{
+                        "node": "fetch_agent",
+                        "elapsed_ms": round((perf_counter() - started) * 1000, 1),
+                        "model": settings.gemini_model,
+                        "attempt": 1,
+                        "note": f"primary and fallback failed: {type(fallback_error).__name__}",
+                    }],
+                }
         return {
             # Keep the user turn in state: Gemini requires every function-call
             # response to remain paired with the user request that preceded it.
             "fetch_messages": [HumanMessage(content=prompt), response],
             "fetch_tool_rounds": turn + (1 if getattr(response, "tool_calls", None) else 0),
-            "telemetry": [{"node": "fetch_agent", "elapsed_ms": round((perf_counter() - started) * 1000, 1)}],
+            "telemetry": [{
+                "node": "fetch_agent",
+                "elapsed_ms": round((perf_counter() - started) * 1000, 1),
+                "model": model_name,
+                "attempt": 1 if model_name == settings.gemini_model else 2,
+                "note": "fallback model" if model_name != settings.gemini_model else "primary model",
+            }],
         }
 
     return {

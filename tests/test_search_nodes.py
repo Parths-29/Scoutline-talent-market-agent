@@ -1,5 +1,7 @@
 """Guard the Gemini tool binding against provider-specific kwargs."""
 
+from dataclasses import replace
+
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import tool
 
@@ -23,7 +25,7 @@ def test_search_model_uses_provider_supported_tool_binding(monkeypatch) -> None:
         """Search fake postings."""
         return query
 
-    search_nodes.build_search_nodes(load_settings(), search_jobs)
+    search_nodes.build_search_nodes(replace(load_settings(), gemini_fallback_model=""), search_jobs)
 
     assert calls == [([search_jobs], {})]
 
@@ -45,7 +47,7 @@ def test_fetch_agent_sends_a_user_content_message_to_gemini(monkeypatch) -> None
         """Search fake postings."""
         return query
 
-    nodes = search_nodes.build_search_nodes(load_settings(), search_jobs)
+    nodes = search_nodes.build_search_nodes(replace(load_settings(), gemini_fallback_model=""), search_jobs)
     result = nodes["fetch_agent"]({
         "search_plan": SearchPlan(
             title_variants=["Data Analyst", "Business Analyst"],
@@ -65,3 +67,89 @@ def test_fetch_agent_sends_a_user_content_message_to_gemini(monkeypatch) -> None
     assert isinstance(result["fetch_messages"][0], HumanMessage)
     assert isinstance(result["fetch_messages"][1], AIMessage)
     assert result["fetch_messages"][1].content == "Done."
+
+
+def test_fetch_agent_uses_fallback_after_primary_error(monkeypatch) -> None:
+    class FailingModel:
+        def bind_tools(self, _tools, **_kwargs):
+            return self
+
+        def invoke(self, _messages):
+            raise RuntimeError("primary quota exceeded")
+
+    class WorkingModel:
+        def bind_tools(self, _tools, **_kwargs):
+            return self
+
+        def invoke(self, messages):
+            assert isinstance(messages[-1], HumanMessage)
+            return AIMessage(content="Fallback completed the search.")
+
+    monkeypatch.setattr(
+        search_nodes,
+        "get_llm",
+        lambda role, **_kwargs: FailingModel() if role == "primary" else WorkingModel(),
+    )
+
+    @tool
+    def search_jobs(query: str) -> str:
+        """Search fake postings."""
+        return query
+
+    settings = replace(load_settings(), gemini_fallback_model="test-fallback")
+    nodes = search_nodes.build_search_nodes(settings, search_jobs)
+    result = nodes["fetch_agent"]({
+        "search_plan": SearchPlan(
+            title_variants=["Data Analyst", "Business Intelligence Analyst"],
+            location="Austin",
+            country_code="US",
+            exclude_terms=[],
+            work_mode="unknown",
+            target_postings=10,
+            pages_per_query=1,
+            rationale="Search analyst roles in Austin.",
+        ),
+        "fetch_messages": [],
+        "fetch_tool_rounds": 0,
+        "raw_postings": [],
+    })
+
+    assert result["fetch_messages"][1].content == "Fallback completed the search."
+    assert result["telemetry"][0]["model"] == "test-fallback"
+
+
+def test_fetch_agent_records_both_model_failures_without_raising(monkeypatch) -> None:
+    class FailingModel:
+        def bind_tools(self, _tools, **_kwargs):
+            return self
+
+        def invoke(self, _messages):
+            raise RuntimeError("provider failure")
+
+    monkeypatch.setattr(search_nodes, "get_llm", lambda *_args, **_kwargs: FailingModel())
+
+    @tool
+    def search_jobs(query: str) -> str:
+        """Search fake postings."""
+        return query
+
+    settings = replace(load_settings(), gemini_fallback_model="test-fallback")
+    nodes = search_nodes.build_search_nodes(settings, search_jobs)
+    result = nodes["fetch_agent"]({
+        "search_plan": SearchPlan(
+            title_variants=["Data Analyst", "Business Intelligence Analyst"],
+            location="Austin",
+            country_code="US",
+            exclude_terms=[],
+            work_mode="unknown",
+            target_postings=10,
+            pages_per_query=1,
+            rationale="Search analyst roles in Austin.",
+        ),
+        "fetch_messages": [],
+        "fetch_tool_rounds": 0,
+        "raw_postings": [],
+    })
+
+    assert "RuntimeError" in result["fetch_errors"][0]
+    assert result["fetch_messages"][-1].tool_calls == []
