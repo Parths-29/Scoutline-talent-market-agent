@@ -20,9 +20,10 @@ from scoutline.schemas import SearchPlan
 
 def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, Any]:
     """Create the bounded job-search model loop and human approval gate."""
-    tool_model = get_llm("primary", temperature=0.1, settings=settings).bind_tools(
-        [search_tool], parallel_tool_calls=False
-    )
+    # ChatGoogleGenerativeAI does not accept the OpenAI-only
+    # ``parallel_tool_calls`` option; passing it leaks into Gemini's request
+    # config and fails before the first live search.
+    tool_model = get_llm("primary", temperature=0.1, settings=settings).bind_tools([search_tool])
 
     def plan_search(state: dict[str, Any]) -> dict[str, Any]:
         """Generate a bounded plan from the normalized request context."""
