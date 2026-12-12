@@ -2,6 +2,8 @@
 
 from dataclasses import replace
 
+from langchain_core.messages import AIMessage
+
 from scoutline import llm
 from scoutline.config import load_settings
 from scoutline.schemas import ClarityAssessment
@@ -22,7 +24,7 @@ class _FakeModel:
         self.outputs = outputs
         self.prompts = []
 
-    def with_structured_output(self, schema):
+    def with_structured_output(self, schema, **_kwargs):
         return self
 
     def invoke(self, messages):
@@ -69,3 +71,58 @@ def test_structured_call_falls_back_after_primary_retry_fails(monkeypatch) -> No
     assert result.output.is_clear is False
     assert [entry["model"] for entry in result.telemetry] == ["primary-test", "primary-test", "fallback-test"]
     assert [entry["attempt"] for entry in result.telemetry] == [1, 2, 3]
+
+
+def test_structured_call_preserves_usage_and_malformed_response_telemetry(monkeypatch) -> None:
+    class RawModel(_FakeModel):
+        def invoke(self, messages):
+            self.prompts.append(messages)
+            raw = AIMessage(content="not json", usage_metadata={"input_tokens": 12, "output_tokens": 3, "total_tokens": 15})
+            return {"raw": raw, "parsed": None, "parsing_error": ValueError("bad json")}
+
+    primary = RawModel([None, None])
+    fallback = _FakeModel([{
+        "is_clear": True, "normalized_role": "Data Analyst", "normalized_location": "Bengaluru",
+        "country_code": "IN", "questions": [], "reason": "Specific role and location.",
+    }])
+    monkeypatch.setattr(llm, "get_llm", lambda role, **kwargs: primary if role == "primary" else fallback)
+
+    result = llm.structured_call(ClarityAssessment, [], node_name="clarity", settings=_settings())
+
+    assert result.telemetry[0]["model"] == "primary-test"
+    assert result.telemetry[-1]["model"] == "fallback-test"
+    assert result.telemetry[0]["malformed_response_prefix"] == "not json"
+    assert result.telemetry[0]["input_tokens"] == 12
+    assert result.telemetry[0]["output_tokens"] == 3
+    assert result.telemetry[0]["total_tokens"] == 15
+
+
+def test_tool_model_retries_transient_429_once_with_jitter(monkeypatch) -> None:
+    class GoogleRateLimitError(Exception):
+        pass
+
+    class FakeRunnable:
+        def __init__(self):
+            self.calls = 0
+
+        def invoke(self, _prompt):
+            self.calls += 1
+            if self.calls == 1:
+                raise GoogleRateLimitError("temporary rate limit")
+            return AIMessage(content="done", usage_metadata={"input_tokens": 5, "output_tokens": 2, "total_tokens": 7})
+
+    delays = []
+    monkeypatch.setattr(llm, "sleep", delays.append)
+    monkeypatch.setattr(llm.random, "uniform", lambda *_args: 0.2)
+    runnable = FakeRunnable()
+    response, telemetry = llm.invoke_with_fallback(
+        runnable, None, [], node_name="fetch_agent", settings=_settings(),
+    )
+
+    assert response.content == "done"
+    assert runnable.calls == 2
+    assert delays == [0.7]
+    assert telemetry[0]["error_class"] == "GoogleRateLimitError"
+    assert telemetry[0]["retry_delay_ms"] == 700.0
+    assert telemetry[1]["input_tokens"] == 5
+    assert telemetry[1]["output_tokens"] == 2

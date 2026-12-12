@@ -117,7 +117,7 @@ def test_fetch_agent_uses_fallback_after_primary_error(monkeypatch) -> None:
     })
 
     assert result["fetch_messages"][1].content == "Fallback completed the search."
-    assert result["telemetry"][0]["model"] == "test-fallback"
+    assert result["telemetry"][-1]["model"] == "test-fallback"
 
 
 def test_fetch_agent_records_both_model_failures_without_raising(monkeypatch) -> None:

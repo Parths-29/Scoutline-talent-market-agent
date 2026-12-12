@@ -24,7 +24,26 @@ from scoutline.schemas import (
 )
 
 
-def _no_data_brief(state: dict[str, Any]) -> MarketBrief:
+def _model_audit(telemetry: list[dict[str, Any]], settings: Settings) -> dict[str, Any]:
+    """Summarize provider attempts and token usage from graph telemetry."""
+    models = list(dict.fromkeys(row["model"] for row in telemetry if row.get("model")))
+    fallback_nodes = list(dict.fromkeys(
+        row.get("node", "unknown") for row in telemetry
+        if row.get("model") == settings.gemini_fallback_model and settings.gemini_fallback_model
+    ))
+    input_tokens = sum(int(row.get("input_tokens", 0)) for row in telemetry)
+    output_tokens = sum(int(row.get("output_tokens", 0)) for row in telemetry)
+    return {
+        "models": models,
+        "fallback_nodes": fallback_nodes,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "total_tokens": input_tokens + output_tokens,
+        "fallback_used": bool(fallback_nodes),
+    }
+
+
+def _no_data_brief(state: dict[str, Any], settings: Settings) -> MarketBrief:
     """Build a cautious but complete brief when the source returns no relevant jobs."""
     stats = state["market_stats"]
     ids: list[str] = []
@@ -46,6 +65,7 @@ def _no_data_brief(state: dict[str, Any]) -> MarketBrief:
     ]
     assumptions = list(state.get("assumptions_and_caveats", []))
     assumptions.append("No relevant postings were returned after the permitted search attempts; market conclusions are unavailable.")
+    model_audit = _model_audit(state.get("telemetry", []), settings)
     return MarketBrief(
         role=state.get("role", "Unspecified role"),
         location=state.get("location", "Unspecified location"),
@@ -84,8 +104,14 @@ def _no_data_brief(state: dict[str, Any]) -> MarketBrief:
                 *[f"Job source issue: {error}" for error in state.get("fetch_errors", [])],
             ])),
             plan_edited_by_user=state.get("plan_edited_by_user", False),
-            llm_model_used="Not used: no relevant postings",
-            fallback_used=False,
+            llm_model_used=", ".join(model_audit["models"]) or "Not used: no relevant postings",
+            fallback_used=model_audit["fallback_used"],
+            adzuna_calls=state.get("adzuna_calls", 0),
+            source_api_calls=state.get("source_api_calls", 0),
+            fallback_nodes=model_audit["fallback_nodes"],
+            input_tokens=model_audit["input_tokens"],
+            output_tokens=model_audit["output_tokens"],
+            total_tokens=model_audit["total_tokens"],
         ),
         generated_at=datetime.now(UTC),
     )
@@ -99,7 +125,7 @@ def build_brief_nodes(settings: Settings) -> dict[str, Any]:
         started = perf_counter()
         stats = state["market_stats"]
         if not state.get("unique_postings", []):
-            brief = _no_data_brief(state)
+            brief = _no_data_brief(state, settings)
             return {
                 "market_brief": brief,
                 "telemetry": [{"node": "write_brief", "elapsed_ms": round((perf_counter() - started) * 1000, 1), "note": "deterministic no-data brief"}],
@@ -150,11 +176,18 @@ def build_brief_nodes(settings: Settings) -> dict[str, Any]:
             previous = state.get("market_brief")
             if not repair_message or previous is None:
                 raise
+            failed_audit = _model_audit([*state.get("telemetry", []), *exc.telemetry], settings)
             notes = previous.run_notes.model_copy(update={
                 "assumptions_and_caveats": list(dict.fromkeys([
                     *previous.run_notes.assumptions_and_caveats,
                     f"Brief repair failed after structured-output fallback: {exc}",
                 ])),
+                "llm_model_used": ", ".join(failed_audit["models"]) or previous.run_notes.llm_model_used,
+                "fallback_used": failed_audit["fallback_used"],
+                "fallback_nodes": failed_audit["fallback_nodes"],
+                "input_tokens": failed_audit["input_tokens"],
+                "output_tokens": failed_audit["output_tokens"],
+                "total_tokens": failed_audit["total_tokens"],
             })
             return {
                 "market_brief": previous.model_copy(update={"run_notes": notes}),
@@ -166,10 +199,7 @@ def build_brief_nodes(settings: Settings) -> dict[str, Any]:
             }
         brief = outcome.output
         telemetry_history = [*state.get("telemetry", []), *outcome.telemetry]
-        model_names = list(dict.fromkeys(entry["model"] for entry in telemetry_history if entry.get("model")))
-        used_fallback = bool(settings.gemini_fallback_model) and any(
-            entry.get("model") == settings.gemini_fallback_model for entry in telemetry_history
-        )
+        model_audit = _model_audit(telemetry_history, settings)
         batch_errors = [
             batch["error"] for batch in state.get("batch_extractions", [])
             if batch.get("status") == "error" and batch.get("error")
@@ -188,8 +218,14 @@ def build_brief_nodes(settings: Settings) -> dict[str, Any]:
                 *batch_errors,
             ])),
             "plan_edited_by_user": state.get("plan_edited_by_user", False),
-            "llm_model_used": ", ".join(model_names) or settings.gemini_model,
-            "fallback_used": used_fallback,
+            "adzuna_calls": state.get("adzuna_calls", 0),
+            "source_api_calls": state.get("source_api_calls", 0),
+            "llm_model_used": ", ".join(model_audit["models"]) or settings.gemini_model,
+            "fallback_used": model_audit["fallback_used"],
+            "fallback_nodes": model_audit["fallback_nodes"],
+            "input_tokens": model_audit["input_tokens"],
+            "output_tokens": model_audit["output_tokens"],
+            "total_tokens": model_audit["total_tokens"],
         })
         brief = brief.model_copy(update={"run_notes": notes})
         repair_attempts = state.get("repair_attempts", 0)

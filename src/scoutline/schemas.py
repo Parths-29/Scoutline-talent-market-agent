@@ -211,6 +211,12 @@ class RunNotes(DescribedModel):
     plan_edited_by_user: bool = Field(description="Whether the user changed the proposed search plan.")
     llm_model_used: str = Field(description="Model name used to draft the narrative, if any.")
     fallback_used: bool = Field(description="Whether a fallback model was used in this run.")
+    adzuna_calls: int = Field(default=0, ge=0, description="Number of Adzuna HTTP requests made, including retries and pages.")
+    source_api_calls: int = Field(default=0, ge=0, description="Total job-provider HTTP requests made during this run.")
+    fallback_nodes: list[str] = Field(default_factory=list, description="Graph nodes that needed the configured fallback model.")
+    input_tokens: int = Field(default=0, ge=0, description="Total input tokens reported for all model calls in this run.")
+    output_tokens: int = Field(default=0, ge=0, description="Total output tokens reported for all model calls in this run.")
+    total_tokens: int = Field(default=0, ge=0, description="Total input plus output tokens reported for all model calls in this run.")
 
 
 class MarketBrief(DescribedModel):

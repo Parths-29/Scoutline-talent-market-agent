@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import random
 from collections.abc import Sequence
 from dataclasses import dataclass
-from time import perf_counter
+from time import perf_counter, sleep
 from typing import Any, Generic, Literal, TypeVar
 
-from langchain_core.exceptions import OutputParserException
+from langchain_core.exceptions import ModelRateLimitError, OutputParserException
 from langchain_core.messages import BaseMessage, HumanMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import BaseModel, ValidationError
@@ -23,6 +24,15 @@ class StructuredCallError(RuntimeError):
 
     def __init__(self, message: str, telemetry: list[dict[str, Any]]):
         super().__init__(message)
+        self.telemetry = telemetry
+
+
+class ModelInvocationError(RuntimeError):
+    """Provider invocation failure with already-redacted attempt telemetry."""
+
+    def __init__(self, original: Exception, telemetry: list[dict[str, Any]]):
+        super().__init__(str(original))
+        self.original = original
         self.telemetry = telemetry
 
 
@@ -50,7 +60,8 @@ def _create_provider_llm(model: str, api_key: str, temperature: float) -> ChatGo
         google_api_key=api_key,
         temperature=temperature,
         request_timeout=60,
-        retries=2,
+        # Keep retries visible and quota-bounded in invoke_with_retry below.
+        retries=0,
     )
 
 
@@ -96,15 +107,125 @@ def _record_attempt(
     started: float,
     settings: Settings,
     note: str = "",
+    *,
+    error: Exception | None = None,
+    retry_delay_ms: float | None = None,
+    raw_message: Any = None,
 ) -> None:
-    """Record model identity, attempt order, latency, and a safe outcome note."""
-    telemetry.append({
+    """Record model, latency, token usage, and bounded/redacted diagnostics."""
+    original_message = raw_message
+    usage = getattr(original_message, "usage_metadata", None) or {}
+    raw_content = getattr(original_message, "content", original_message)
+    if isinstance(raw_content, list):
+        raw_content = " ".join(str(item.get("text", "")) if isinstance(item, dict) else str(item) for item in raw_content)
+    raw_prefix = str(raw_content)[:300] if raw_content is not None else None
+    for secret in (settings.gemini_api_key, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key, settings.langsmith_api_key):
+        if secret and raw_prefix:
+            raw_prefix = raw_prefix.replace(secret, "[REDACTED]")
+    safe_error = None
+    if error is not None:
+        safe_error = " ".join(str(error).split())
+        for secret in (settings.gemini_api_key, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key, settings.langsmith_api_key):
+            if secret:
+                safe_error = safe_error.replace(secret, "[REDACTED]")
+        safe_error = safe_error[:300]
+    input_tokens = int(usage.get("input_tokens", 0))
+    output_tokens = int(usage.get("output_tokens", 0))
+    entry: dict[str, Any] = {
         "node": node_name,
         "model": model_name(settings, role=role) if role == "primary" or settings.gemini_fallback_model else "(not configured)",
         "attempt": attempt,
         "elapsed_ms": round((perf_counter() - started) * 1000, 1),
         "note": note,
-    })
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "total_tokens": int(usage.get("total_tokens", input_tokens + output_tokens)),
+    }
+    if error is not None:
+        entry.update({"error_class": type(error).__name__, "error_message": safe_error})
+    if retry_delay_ms is not None:
+        entry["retry_delay_ms"] = round(retry_delay_ms, 1)
+    if raw_prefix is not None:
+        entry["malformed_response_prefix"] = raw_prefix
+    telemetry.append(entry)
+
+
+def _is_rate_limit(error: Exception) -> bool:
+    """Recognize LangChain's provider-neutral 429 exception hierarchy."""
+    return isinstance(error, ModelRateLimitError) or type(error).__name__ == "GoogleRateLimitError"
+
+
+def _is_daily_quota(error: Exception) -> bool:
+    """Daily exhaustion cannot be repaired by an immediate retry; fallback instead."""
+    message = str(error).casefold()
+    return any(marker in message for marker in ("requests per day", "rpd", "per_day", "requestsperday"))
+
+
+def _invoke_with_retry(
+    runnable: Any,
+    prompt: Sequence[BaseMessage | dict[str, Any]],
+    *,
+    node_name: str,
+    role: ModelRole,
+    settings: Settings,
+    telemetry: list[dict[str, Any]],
+    first_attempt: int,
+) -> Any:
+    """Retry a transient RPM 429 once with jitter; leave daily quota to fallback."""
+    for retry_index in range(2):
+        started = perf_counter()
+        try:
+            raw = runnable.invoke(prompt)
+        except Exception as exc:
+            is_transient_429 = _is_rate_limit(exc) and not _is_daily_quota(exc)
+            if retry_index == 0 and is_transient_429:
+                delay = 0.5 + random.uniform(0.0, 0.5)
+                _record_attempt(
+                    telemetry, node_name, role, first_attempt + retry_index, started, settings,
+                    "retrying transient rate limit", error=exc, retry_delay_ms=delay * 1000,
+                )
+                sleep(delay)
+                continue
+            _record_attempt(
+                telemetry, node_name, role, first_attempt + retry_index, started, settings,
+                "provider invocation failed", error=exc,
+            )
+            raise ModelInvocationError(exc, telemetry) from exc
+        _record_attempt(
+            telemetry, node_name, role, first_attempt + retry_index, started, settings,
+            "response received", raw_message=raw.get("raw", raw) if isinstance(raw, dict) else raw,
+        )
+        return raw
+    raise AssertionError("unreachable retry state")
+
+
+def invoke_with_fallback(
+    primary: Any,
+    fallback: Any | None,
+    prompt: Sequence[BaseMessage | dict[str, Any]],
+    *,
+    node_name: str,
+    settings: Settings,
+) -> tuple[Any, list[dict[str, Any]]]:
+    """Invoke a tool-capable model with visible 429 retry and fallback telemetry."""
+    telemetry: list[dict[str, Any]] = []
+    try:
+        response = _invoke_with_retry(
+            primary, prompt, node_name=node_name, role="primary", settings=settings,
+            telemetry=telemetry, first_attempt=1,
+        )
+        return response, telemetry
+    except ModelInvocationError:
+        if fallback is None:
+            raise
+    try:
+        response = _invoke_with_retry(
+            fallback, prompt, node_name=node_name, role="fallback", settings=settings,
+            telemetry=telemetry, first_attempt=len(telemetry) + 1,
+        )
+        return response, telemetry
+    except ModelInvocationError as fallback_error:
+        raise ModelInvocationError(fallback_error.original, telemetry) from fallback_error.original
 
 
 def structured_call(
@@ -127,14 +248,43 @@ def structured_call(
     primary_error: Exception | None = None
 
     def invoke(role: ModelRole, prompt: Sequence[BaseMessage | dict[str, Any]], attempt: int) -> SchemaT:
-        started = perf_counter()
+        runnable = get_llm(role, temperature=temperature, settings=configured).with_structured_output(
+            schema, include_raw=True,
+        )
+        result = _invoke_with_retry(
+            runnable, prompt, node_name=node_name, role=role, settings=configured,
+            telemetry=attempts, first_attempt=attempt,
+        )
+        if isinstance(result, dict) and {"raw", "parsed"}.issubset(result):
+            raw_message = result.get("raw")
+            parse_error = result.get("parsing_error")
+            if parse_error is not None:
+                if attempts:
+                    attempts[-1]["note"] = "malformed structured output"
+                    attempts[-1]["error_class"] = type(parse_error).__name__
+                    attempts[-1]["error_message"] = " ".join(str(parse_error).split())[:300]
+                    attempts[-1]["malformed_response_prefix"] = str(getattr(raw_message, "content", raw_message))[:300]
+                    for secret in (configured.gemini_api_key, configured.adzuna_app_id, configured.adzuna_app_key, configured.jooble_api_key, configured.langsmith_api_key):
+                        if secret:
+                            attempts[-1]["error_message"] = attempts[-1]["error_message"].replace(secret, "[REDACTED]")
+                            attempts[-1]["malformed_response_prefix"] = attempts[-1]["malformed_response_prefix"].replace(secret, "[REDACTED]")
+                raise ValueError(f"Malformed {schema.__name__} output: {type(parse_error).__name__}") from parse_error
+            result = result.get("parsed")
         try:
-            raw = get_llm(role, temperature=temperature, settings=configured).with_structured_output(schema).invoke(prompt)
-            parsed = _validated_output(schema, raw)
-        except Exception as exc:
-            _record_attempt(attempts, node_name, role, attempt, started, configured, f"failed: {type(exc).__name__}")
+            parsed = _validated_output(schema, result)
+        except (ValidationError, OutputParserException, TypeError, ValueError) as exc:
+            if attempts:
+                attempts[-1]["note"] = "malformed structured output"
+                attempts[-1]["error_class"] = type(exc).__name__
+                attempts[-1]["error_message"] = " ".join(str(exc).split())[:300]
+                attempts[-1]["malformed_response_prefix"] = str(getattr(result, "content", result))[:300]
+                for secret in (configured.gemini_api_key, configured.adzuna_app_id, configured.adzuna_app_key, configured.jooble_api_key, configured.langsmith_api_key):
+                    if secret:
+                        attempts[-1]["error_message"] = attempts[-1]["error_message"].replace(secret, "[REDACTED]")
+                        attempts[-1]["malformed_response_prefix"] = attempts[-1]["malformed_response_prefix"].replace(secret, "[REDACTED]")
             raise
-        _record_attempt(attempts, node_name, role, attempt, started, configured, "validated")
+        if attempts:
+            attempts[-1]["note"] = "validated"
         return parsed
 
     original_messages = list(messages)
