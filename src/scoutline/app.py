@@ -1,126 +1,467 @@
-"""FastAPI endpoints for starting, resuming, and reading research runs."""
+"""FastAPI API for asynchronous, checkpointed Scoutline research runs."""
 
 from __future__ import annotations
 
+import logging
+import os
+import threading
+import time
 import uuid
+from collections import defaultdict, deque
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
 from langgraph.types import Command
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from scoutline.config import load_settings
+from scoutline.config import Settings, load_settings
 from scoutline.graph import build_graph
-from scoutline.schemas import MarketBrief, MarketStats, SearchPlan, WorkMode
+from scoutline.render import render_markdown
+from scoutline.schemas import MarketBrief, MarketStats, RawJobPosting, SearchPlan, WorkMode
 
-app = FastAPI(title="Scoutline", description="Evidence-backed talent market research")
+logger = logging.getLogger("scoutline.api")
+_executor = ThreadPoolExecutor(max_workers=max(1, int(os.getenv("API_MAX_CONCURRENT_RUNS", "2"))))
+_run_slots = threading.BoundedSemaphore(max(1, int(os.getenv("API_MAX_CONCURRENT_RUNS", "2"))))
+_resume_locks: dict[str, threading.Lock] = defaultdict(threading.Lock)
+_rate_guard = threading.Lock()
+_run_starts: dict[str, deque[float]] = defaultdict(deque)
+_progress_labels = [
+    ("intake_request", "Intake"), ("assess_clarity", "Clarity check"),
+    ("plan_search", "Plan"), ("approve_plan", "Your approval"),
+    ("fetch_agent", "Fetch postings"), ("dedupe_and_evaluate", "Clean and dedupe"),
+    ("analyze_batch", "Analyse batches"), ("compute_stats", "Compute stats"),
+    ("write_brief", "Write brief"), ("verify_brief", "Verify"),
+]
 
 
 class StartRunRequest(BaseModel):
-    """Human-provided fields used to initialize a graph thread."""
+    """The UI request that starts one graph thread."""
+
+    model_config = ConfigDict(populate_by_name=True)
+    request: str = Field(min_length=3, max_length=2000)
+    currency: str | None = Field(default=None, min_length=3, max_length=3, pattern="^[A-Za-z]{3}$")
+    seniority: str | None = Field(default=None, max_length=100)
+    work_mode: WorkMode = "unknown"
+
+
+class LegacyStartRunRequest(BaseModel):
+    """Input shape used by the first Copilot UI iteration at /runs."""
 
     raw_request: str = Field(min_length=3, max_length=2000)
-    target_currency: str = Field(default="USD", min_length=3, max_length=3)
+    target_currency: str | None = Field(default=None, min_length=3, max_length=3, pattern="^[A-Za-z]{3}$")
     seniority: str | None = Field(default=None, max_length=100)
     work_mode: WorkMode = "unknown"
 
 
 class ResumeRunRequest(BaseModel):
-    """Value returned from a clarification or plan-approval UI."""
+    """Human response to a currently pending graph interrupt."""
 
     value: Any
 
 
 @lru_cache(maxsize=1)
 def _graph():
-    """Create one process-wide graph and its persistent checkpointer lazily."""
+    """Use the same persistent graph factory and SQLite checkpoint path as the CLI."""
     return build_graph(settings=load_settings())
 
 
 def _config(thread_id: str) -> dict[str, Any]:
-    """Build the durable thread configuration used for invoke and resume."""
     return {"configurable": {"thread_id": thread_id}}
 
 
-def _public_state(snapshot: dict[str, Any]) -> dict[str, Any]:
-    """Expose reviewable outputs and counts, never full raw posting records."""
-    values = snapshot.get("values", {})
-    pauses = snapshot.get("__interrupt__", ())
-    pause = pauses[0].value if pauses else None
-    plan = values.get("search_plan")
-    stats = values.get("market_stats")
-    brief = values.get("market_brief")
-    return {
-        "status": "paused" if pause else "complete" if brief else "running",
-        "interrupt": pause,
-        "role": values.get("role"),
-        "location": values.get("location"),
-        "search_plan": plan.model_dump(mode="json") if isinstance(plan, SearchPlan) else plan,
-        "market_stats": stats.model_dump(mode="json") if isinstance(stats, MarketStats) else stats,
-        "market_brief": brief.model_dump(mode="json") if isinstance(brief, MarketBrief) else brief,
-        "raw_postings_fetched": len(values.get("raw_postings", [])),
-        "unique_relevant_postings": len(values.get("unique_postings", [])),
-        "fetch_errors": values.get("fetch_errors", []),
-        "verification_errors": values.get("verification_errors", []),
-        "telemetry": values.get("telemetry", []),
-    }
+def _model_json(value: Any) -> Any:
+    return value.model_dump(mode="json") if hasattr(value, "model_dump") else value
 
 
-def _read_result(thread_id: str) -> dict[str, Any]:
-    """Read only the safe public projection from the persisted graph state."""
+def _snapshot(thread_id: str, current_graph=None):
     try:
-        snapshot = _graph().get_state(_config(thread_id))
+        snapshot = (current_graph or _graph()).get_state(_config(thread_id))
     except (ValueError, KeyError) as exc:
         raise HTTPException(status_code=404, detail="Research run was not found.") from exc
     if not snapshot or not snapshot.values:
         raise HTTPException(status_code=404, detail="Research run was not found.")
-    return {"thread_id": thread_id, **_public_state({"values": snapshot.values, "__interrupt__": snapshot.tasks[0].interrupts if snapshot.tasks else ()})}
+    return snapshot
 
 
-@app.get("/health")
-def health() -> dict[str, str]:
-    """Liveness endpoint that does not initialize integrations or read secrets."""
-    return {"status": "ok"}
+def _interrupt(snapshot) -> dict[str, Any] | None:
+    interrupts = [interrupt for task in (snapshot.tasks or ()) for interrupt in task.interrupts]
+    if not interrupts:
+        return None
+    payload = interrupts[0].value
+    if payload.get("type") in {"search_plan", "plan_approval"}:
+        return {"type": "plan_approval", "plan": _model_json(payload.get("plan"))}
+    return {"type": "clarification", "questions": payload.get("questions", [])}
 
 
-@app.post("/runs", status_code=202)
-def start_run(request: StartRunRequest) -> dict[str, Any]:
-    """Create a run and return immediately with its current pause or progress."""
-    thread_id = str(uuid.uuid4())
-    initial_state = {
-        "raw_request": request.raw_request,
-        "target_currency": request.target_currency.upper(),
-        "seniority": request.seniority,
-        "work_mode": request.work_mode,
-        "clarification_answers": [], "clarification_rounds": 0,
-        "fetch_messages": [], "raw_postings": [], "fetch_errors": [],
-        "telemetry": [], "batch_extractions": [], "broadening_notes": [],
-        "assumptions_and_caveats": [], "broadening_steps_taken": [],
-        "search_attempts": 0, "fetch_tool_rounds": 0, "repair_attempts": 0,
-        "plan_edited_by_user": False,
+def _progress(
+    snapshot, interrupt: dict[str, Any] | None, values: dict[str, Any], *, completed_run: bool = False
+) -> list[dict[str, Any]]:
+    telemetry = values.get("telemetry", [])
+    completed = {entry.get("node") for entry in telemetry}
+    active = set(snapshot.next or ())
+    failed = values.get("run_error")
+    result = []
+    for node, label in _progress_labels:
+        status = "done" if node in completed or any(str(item).startswith(node + ":") for item in completed) else "pending"
+        detail = None
+        if node in active:
+            status = "running"
+        if node == "assess_clarity":
+            if interrupt and interrupt["type"] == "clarification":
+                status, detail = "running", "Waiting for clarification answers"
+            elif values.get("clarification_rounds", 0):
+                detail = "Clarification answers received"
+            elif values.get("is_clear"):
+                detail = "Request is clear; clarification skipped"
+        if node == "approve_plan" and values.get("plan_approved"):
+            status = "done"
+        if node == "approve_plan" and interrupt and interrupt["type"] == "plan_approval":
+            status, detail = "running", "Waiting for search plan approval"
+        if node == "fetch_agent" and "raw_postings" in values:
+            detail = f"Fetched {len(values.get('raw_postings', []))} postings"
+        if node == "dedupe_and_evaluate" and "duplicates_removed" in values:
+            detail = f"Removed {values.get('duplicates_removed', 0)} duplicates; {len(values.get('unique_postings', []))} relevant postings"
+        if node == "analyze_batch" and values.get("batch_extractions"):
+            detail = f"Analysed {len(values['batch_extractions'])} batch result(s)"
+        if node == "write_brief" and values.get("broadening_notes"):
+            detail = "Broadening search: " + "; ".join(values["broadening_notes"])
+        if failed and node in active:
+            status, detail = "failed", "This step failed"
+        if completed_run:
+            status = "done"
+        result.append({"node": label, "status": status, **({"detail": detail} if detail else {})})
+    return result
+
+
+def _posting_map(values: dict[str, Any], brief: Any, stats: Any) -> dict[str, Any]:
+    """Return only postings referenced by narrative or computed evidence, with bounded snippets."""
+    ids: list[str] = []
+    if isinstance(brief, MarketBrief):
+        for insight in brief.insights:
+            ids.extend(insight.evidence_ids)
+    if isinstance(stats, MarketStats):
+        for employer in stats.demand.top_employers:
+            ids.extend(employer.posting_ids)
+        for skill in stats.skills:
+            ids.extend(skill.posting_ids)
+        ids.extend(stats.salary.supporting_ids)
+        for evidence_ids in stats.salary.evidence_by_metric.values():
+            ids.extend(evidence_ids)
+        for evidence_ids in stats.demand.evidence_by_metric.values():
+            ids.extend(evidence_ids)
+    source = {posting.uid: posting for posting in [*values.get("unique_postings", []), *values.get("raw_postings", [])]}
+    result = {}
+    for uid in dict.fromkeys(ids):
+        posting = source.get(uid)
+        if posting is None or len(result) >= 400:
+            continue
+        result[uid] = {
+            "uid": uid, "title": posting.title, "company": posting.company,
+            "location": posting.location_display, "url": posting.redirect_url,
+            "snippet": posting.description_snippet[:400],
+            "posted": posting.created.isoformat() if posting.created else None,
+            "salary_text": _salary_text(posting),
+        }
+    return result
+
+
+def _salary_text(posting: RawJobPosting) -> str | None:
+    if posting.salary_min is None and posting.salary_max is None:
+        return None
+    bounds = "–".join(str(round(value)) for value in (posting.salary_min, posting.salary_max) if value is not None)
+    return f"{bounds} {posting.salary_currency or ''} {posting.salary_period or ''}".strip()
+
+
+def _public_state(thread_id: str | dict[str, Any], snapshot=None) -> dict[str, Any]:
+    # Keep the previous internal projection helper shape for existing integrations/tests.
+    if isinstance(thread_id, dict):
+        legacy = thread_id
+        values = legacy.get("values", {})
+        pauses = legacy.get("__interrupt__", ())
+        return {
+            "status": "paused" if pauses else "complete" if values.get("market_brief") else "running",
+            "interrupt": pauses[0].value if pauses else None,
+            "role": values.get("role"), "location": values.get("location"),
+            "search_plan": _model_json(values.get("search_plan")),
+            "market_stats": _model_json(values.get("market_stats")),
+            "market_brief": _model_json(values.get("market_brief")),
+            "raw_postings_fetched": len(values.get("raw_postings", [])),
+            "unique_relevant_postings": len(values.get("unique_postings", [])),
+            "fetch_errors": values.get("fetch_errors", []),
+            "verification_errors": values.get("verification_errors", []),
+            "telemetry": values.get("telemetry", []),
+        }
+    assert snapshot is not None
+    values = snapshot.values
+    interrupt = _interrupt(snapshot)
+    brief = values.get("market_brief")
+    stats = values.get("market_stats")
+    if values.get("run_error"):
+        status = "error"
+    elif interrupt:
+        status = "paused"
+    elif brief and not snapshot.next:
+        status = "done"
+    else:
+        status = "running"
+    response: dict[str, Any] = {
+        "thread_id": thread_id, "status": status,
+        "progress": _progress(snapshot, interrupt, values, completed_run=status == "done"),
     }
+    if interrupt:
+        response["interrupt"] = interrupt
+    if status == "error":
+        response["error"] = values["run_error"]
+    if status == "done":
+        response.update({
+            "brief": _model_json(brief), "markdown": render_markdown(brief, stats),
+            "stats": _model_json(stats), "evidence": _posting_map(values, brief, stats),
+        })
+    return response
+
+
+def _safe_error(exc: Exception) -> str:
+    """Avoid returning provider exception text, which can contain URLs or credentials."""
+    if isinstance(exc, (ValidationError, ValueError)):
+        return "The request or model output could not be validated. Please review the input and try again."
+    return "The research run failed while contacting a configured service. Please retry later."
+
+
+def _run_graph(graph, command: Any, config: dict[str, Any], thread_id: str, release_slot: bool = True) -> None:
     try:
-        _graph().invoke(initial_state, config=_config(thread_id))
-    except ValueError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    return _read_result(thread_id)
+        for _ in graph.stream(command, config=config, stream_mode="updates"):
+            pass
+    except Exception as exc:  # persist a safe failure so clients survive worker exceptions/restarts
+        logger.exception("Research run failed thread_id=%s", thread_id, exc_info=False)
+        try:
+            graph.update_state(config, {"run_error": _safe_error(exc)})
+        except Exception:  # noqa: BLE001 - a failed failure-write must not escape the worker.
+            logger.error("Unable to persist safe run failure thread_id=%s", thread_id)
+    finally:
+        if release_slot:
+            _run_slots.release()
+        lock = _resume_locks.get(thread_id)
+        if lock and lock.locked():
+            lock.release()
 
 
-@app.get("/runs/{thread_id}")
-def get_run(thread_id: str) -> dict[str, Any]:
-    """Return status and completed outputs for one checkpointed thread."""
-    return _read_result(thread_id)
+def _rate_check(ip: str) -> None:
+    limit = max(1, int(os.getenv("API_RUNS_PER_HOUR", "5")))
+    now = time.monotonic()
+    with _rate_guard:
+        starts = _run_starts[ip]
+        while starts and now - starts[0] >= 3600:
+            starts.popleft()
+        if len(starts) >= limit:
+            raise HTTPException(status_code=429, detail="Run limit reached. Please try again later.")
+        starts.append(now)
 
 
-@app.post("/runs/{thread_id}/resume")
-def resume_run(thread_id: str, request: ResumeRunRequest) -> dict[str, Any]:
-    """Resume the paused graph using its original thread ID."""
-    current = _read_result(thread_id)
-    if current["status"] != "paused":
-        raise HTTPException(status_code=409, detail="This research run is not waiting for input.")
-    try:
-        _graph().invoke(Command(resume=request.value), config=_config(thread_id))
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return _read_result(thread_id)
+def create_app(
+    *, graph_factory: Callable[[], Any] | None = None,
+    settings_provider: Callable[[], Settings] = load_settings,
+) -> FastAPI:
+    """Create the API; factories make the full HTTP contract testable with fake graphs."""
+    api = FastAPI(title="Scoutline API", description="Evidence-backed talent market research")
+    if os.getenv("API_DEV_CORS", "false").lower() in {"1", "true", "yes"}:
+        api.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_methods=["*"], allow_headers=["*"])
+
+    def graph():
+        return graph_factory() if graph_factory else _graph()
+
+    @api.middleware("http")
+    async def request_log(request: Request, call_next):
+        started = time.perf_counter()
+        response = await call_next(request)
+        logger.info("%s %s %s %.1fms", request.method, request.url.path, response.status_code, (time.perf_counter() - started) * 1000)
+        return response
+
+    @api.exception_handler(HTTPException)
+    async def http_error(_request: Request, exc: HTTPException):
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+    @api.get("/health")
+    def health():
+        settings = settings_provider()
+        return {"status": "ok", "llm_configured": bool(settings.gemini_api_key), "jobs_configured": bool(settings.adzuna_app_id and settings.adzuna_app_key or settings.jooble_api_key)}
+
+    @api.post("/api/runs", status_code=202)
+    def start_run(body: StartRunRequest, request: Request):
+        return _start_run(body.request, body.currency, body.seniority, body.work_mode, request)
+
+    def _start_run(raw_request: str, currency: str | None, seniority: str | None, work_mode: str, request: Request):
+        _rate_check(request.client.host if request.client else "unknown")
+        if not _run_slots.acquire(blocking=False):
+            raise HTTPException(status_code=429, detail="The service is at its concurrent run limit. Try again shortly.")
+        thread_id = str(uuid.uuid4())
+        initial = {
+            "raw_request": raw_request, "target_currency": currency.upper() if currency else None,
+            "seniority": seniority, "work_mode": work_mode,
+            "clarification_answers": [], "clarification_rounds": 0, "fetch_messages": [],
+            "raw_postings": [], "fetch_errors": [], "telemetry": [], "batch_extractions": [],
+            "broadening_notes": [], "assumptions_and_caveats": [], "broadening_steps_taken": [],
+            "search_attempts": 0, "fetch_tool_rounds": 0, "repair_attempts": 0,
+            "plan_edited_by_user": False,
+        }
+        try:
+            _executor.submit(_run_graph, graph(), initial, _config(thread_id), thread_id)
+        except Exception as exc:
+            _run_slots.release()
+            logger.error("Unable to start research worker (%s)", type(exc).__name__)
+            raise HTTPException(status_code=500, detail="Unable to start the research run.") from exc
+        return {"thread_id": thread_id, "status": "running"}
+
+    @api.get("/api/runs/{thread_id}")
+    def get_run(thread_id: str):
+        return _public_state(thread_id, _snapshot(thread_id, graph()))
+
+    def _known(thread_id: str, current_graph) -> bool:
+        try:
+            snapshot = current_graph.get_state(_config(thread_id))
+        except (ValueError, KeyError):
+            return False
+        return bool(snapshot and snapshot.values)
+
+    def _not_found():
+        raise HTTPException(status_code=404, detail="Research run was not found.")
+
+    @api.post("/api/runs/{thread_id}/resume")
+    def resume_run(thread_id: str, body: ResumeRunRequest):
+        lock = _resume_locks[thread_id]
+        if not lock.acquire(blocking=False):
+            raise HTTPException(status_code=409, detail="A response is already being processed for this run.")
+        try:
+            current_graph = graph()
+            if not _known(thread_id, current_graph):
+                raise HTTPException(status_code=404, detail="Research run was not found.")
+            snapshot = current_graph.get_state(_config(thread_id))
+            pending = _interrupt(snapshot)
+            if pending is None:
+                raise HTTPException(status_code=409, detail="This run is not waiting for input.")
+            value = body.value
+            if pending["type"] == "clarification":
+                if not isinstance(value, list) or not all(isinstance(answer, str) for answer in value):
+                    raise HTTPException(status_code=409, detail="Clarification requires a list of text answers.")
+            elif value != "approve":
+                try:
+                    SearchPlan.model_validate(value)
+                except (ValidationError, TypeError):
+                    raise HTTPException(status_code=409, detail="Plan approval requires 'approve' or a valid edited search plan.")
+            if not _run_slots.acquire(blocking=False):
+                raise HTTPException(status_code=429, detail="The service is at its concurrent run limit. Try again shortly.")
+            _executor.submit(_run_graph, current_graph, Command(resume=value), _config(thread_id), thread_id)
+            return {"status": "running"}
+        except Exception:
+            if lock.locked():
+                lock.release()
+            raise
+
+    @api.get("/api/evidence/{thread_id}/{posting_uid}")
+    @api.get("/evidence/{thread_id}/{posting_uid}")
+    def get_evidence(thread_id: str, posting_uid: str):
+        snapshot = _snapshot(thread_id, graph())
+        for posting in [*snapshot.values.get("unique_postings", []), *snapshot.values.get("raw_postings", [])]:
+            if posting.uid == posting_uid:
+                return {"uid": posting.uid, "title": posting.title, "company": posting.company,
+                        "location": posting.location_display, "location_display": posting.location_display,
+                        "url": posting.redirect_url, "redirect_url": posting.redirect_url,
+                        "snippet": posting.description_snippet[:400], "description_snippet": posting.description_snippet,
+                        "posted": posting.created.isoformat() if posting.created else None,
+                        "created": posting.created.isoformat() if posting.created else None,
+                        "salary_text": _salary_text(posting)}
+        raise HTTPException(status_code=404, detail="Evidence posting was not found.")
+
+    @api.get("/api/runs/{thread_id}/download.json")
+    def download_json(thread_id: str):
+        state = _public_state(thread_id, _snapshot(thread_id, graph()))
+        if state["status"] != "done":
+            raise HTTPException(status_code=409, detail="The brief is not ready for download.")
+        return Response(content=__import__("json").dumps(state["brief"], ensure_ascii=False, indent=2), media_type="application/json", headers={"Content-Disposition": f'attachment; filename="scoutline-{thread_id}.json"'})
+
+    @api.get("/api/runs/{thread_id}/download.md")
+    def download_markdown(thread_id: str):
+        state = _public_state(thread_id, _snapshot(thread_id, graph()))
+        if state["status"] != "done":
+            raise HTTPException(status_code=409, detail="The brief is not ready for download.")
+        return Response(content=state["markdown"], media_type="text/markdown; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="scoutline-{thread_id}.md"'})
+
+    # Preserve the current Copilot UI's original non-/api contract during its migration.
+    def _legacy_response(thread_id: str):
+        snapshot = _snapshot(thread_id, graph())
+        state = _public_state(thread_id, snapshot)
+        interrupt = state.get("interrupt")
+        if interrupt and interrupt["type"] == "clarification":
+            interrupt = {"kind": "clarification", "questions": interrupt["questions"]}
+        elif interrupt:
+            interrupt = {"kind": "search_plan", "plan": interrupt["plan"]}
+        values = snapshot.values
+        return {
+            "thread_id": thread_id, "status": "complete" if state["status"] == "done" else state["status"],
+            "interrupt": interrupt, "search_plan": _model_json(values.get("search_plan")),
+            "market_stats": state.get("stats"), "market_brief": state.get("brief"),
+            "raw_postings_fetched": len(values.get("raw_postings", [])),
+            "unique_relevant_postings": len(values.get("unique_postings", [])),
+            "fetch_errors": values.get("fetch_errors", []),
+            "verification_errors": values.get("verification_errors", []),
+            "telemetry": values.get("telemetry", []),
+        }
+
+    def _legacy_running_response(thread_id: str):
+        """Supply fields the older UI reads immediately, before its first status poll."""
+        return {
+            "thread_id": thread_id, "status": "running", "interrupt": None,
+            "search_plan": None, "market_stats": None, "market_brief": None,
+            "raw_postings_fetched": 0, "unique_relevant_postings": 0,
+            "fetch_errors": [], "verification_errors": [], "telemetry": [],
+        }
+
+    @api.post("/runs", status_code=202)
+    def legacy_start(body: LegacyStartRunRequest, request: Request):
+        response = _start_run(body.raw_request, body.target_currency, body.seniority, body.work_mode, request)
+        return _legacy_running_response(response["thread_id"])
+
+    @api.get("/runs/{thread_id}")
+    def legacy_run(thread_id: str):
+        return _legacy_response(thread_id)
+
+    @api.post("/runs/{thread_id}/resume")
+    def legacy_resume(thread_id: str, body: ResumeRunRequest):
+        value = body.value
+        if isinstance(value, dict) and value.get("approved") is True:
+            value = value.get("plan") or "approve"
+        elif value is True:
+            value = "approve"
+        elif value is False:
+            raise HTTPException(status_code=409, detail="Plan approval must approve the proposed plan.")
+        resume_run(thread_id, ResumeRunRequest(value=value))
+        return _legacy_running_response(thread_id)
+
+    @api.get("/", include_in_schema=False)
+    def root():
+        dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+        if not dist.is_dir():
+            return {"message": "Frontend build not found. Start the Vite dev server at http://localhost:5173."}
+        return FileResponse(dist / "index.html")
+
+    @api.get("/{path:path}", include_in_schema=False)
+    def spa_fallback(path: str):
+        if path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found.")
+        dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+        candidate = (dist / path).resolve()
+        if dist.is_dir() and candidate.is_relative_to(dist.resolve()) and candidate.is_file():
+            return FileResponse(candidate)
+        if dist.is_dir():
+            return FileResponse(dist / "index.html")
+        return {"message": "Frontend build not found. Start the Vite dev server at http://localhost:5173."}
+
+    return api
+
+
+app = create_app()

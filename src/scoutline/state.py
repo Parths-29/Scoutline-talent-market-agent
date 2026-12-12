@@ -82,3 +82,4 @@ class ScoutState(TypedDict, total=False):
     broadening_steps_taken: list[str]  # Search broadening steps in plain language for the final brief.
     fetch_errors: Annotated[list[str], add]  # Jobs API errors collected across pages and retries.
     telemetry: Annotated[list[TelemetryEntry], add]  # Per-node elapsed-time and token-use notes for the run.
+    run_error: str  # Safe user-facing failure message persisted when a background graph run raises.

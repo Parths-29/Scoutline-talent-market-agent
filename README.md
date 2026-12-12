@@ -34,39 +34,33 @@ Start the backend:
 uvicorn scoutline.app:app --reload
 ```
 
-The interactive API uses a durable LangGraph thread ID for each run. Resume a paused run with the same ID. Responses include the pause payload, plan, statistics, brief, counts, fetch errors, and telemetry; raw posting records are kept inside graph state and are not returned.
+The API executes the graph in a worker thread and uses the same durable SQLite checkpoint factory as the CLI. Resume a paused run with the same thread ID. The frontend contract is under `/api`; older `/runs` routes remain as a compatibility layer for the current Copilot UI.
 
-### Start a run
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /health` | Liveness and configured-service booleans, without exposing keys |
+| `POST /api/runs` | Start a background run; accepts `request`, optional `currency`, `seniority`, `work_mode` |
+| `GET /api/runs/{thread_id}` | Check status, fixed progress, pause payload, and completed brief/statistics/evidence |
+| `POST /api/runs/{thread_id}/resume` | Resume the pending clarification or plan approval on the same thread |
+| `GET /api/evidence/{thread_id}/{posting_uid}` | Fetch one referenced posting summary |
+| `GET /api/runs/{thread_id}/download.json` | Download the validated MarketBrief JSON |
+| `GET /api/runs/{thread_id}/download.md` | Download the rendered Markdown brief |
 
-`POST /runs`
+Example clarification and plan-approval flow (poll `GET` until it is paused or done):
 
-```json
-{
-  "raw_request": "Hire a senior data analyst in Bangalore",
-  "target_currency": "INR",
-  "seniority": "senior",
-  "work_mode": "hybrid"
-}
+```powershell
+$run = Invoke-RestMethod -Method Post http://localhost:8000/api/runs -ContentType 'application/json' -Body '{"request":"Engineer, Texas"}'
+$id = $run.thread_id
+Invoke-RestMethod http://localhost:8000/api/runs/$id
+Invoke-RestMethod -Method Post http://localhost:8000/api/runs/$id/resume -ContentType 'application/json' -Body '{"value":["Software engineer, Austin area, USD, mid-level"]}'
+Invoke-RestMethod http://localhost:8000/api/runs/$id
+Invoke-RestMethod -Method Post http://localhost:8000/api/runs/$id/resume -ContentType 'application/json' -Body '{"value":"approve"}'
+Invoke-RestMethod http://localhost:8000/api/runs/$id
 ```
 
-The response includes a `thread_id` and `status`. If `status` is `paused`, inspect `interrupt.kind`:
+`POST /api/runs` is limited by `API_RUNS_PER_HOUR` (default 5 per client IP); `API_MAX_CONCURRENT_RUNS` (default 2) caps active graph runs. Set `API_DEV_CORS=true` to allow the Vite dev origin `http://localhost:5173`. If `frontend/dist` exists it is served with an SPA fallback; without it the root responds with a small JSON message and the API remains available.
 
-- `clarification`: show the `questions` and resume with answers as a string or a list of strings.
-- `search_plan`: show the proposed plan, then resume with `true` to approve, `false` to stop, or `{"approved": true, "plan": {...}}` to approve an edited plan.
-
-### Resume a run
-
-`POST /runs/{thread_id}/resume`
-
-```json
-{"value": true}
-```
-
-For clarification, `value` can be a string or list of strings. For plan approval, it can be a boolean or an object containing `approved` and an optional validated `plan` object.
-
-### Read run status
-
-`GET /runs/{thread_id}` returns the latest safe state projection. The `market_brief` is populated after the workflow finishes. `GET /health` is a liveness check.
+The older `/runs` and `/evidence` paths accept the previous Copilot UI contract while the UI migrates to `/api`.
 
 ## Workflow and data handling
 
