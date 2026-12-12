@@ -119,14 +119,14 @@ def test_near_duplicates_keep_most_complete_record_and_audit_collapsed_uid() -> 
         title="Data Analyst",
         snippet="SQL Python Tableau reporting",
         created=datetime(2025, 1, 1, tzinfo=UTC),
-    )
+    ).model_copy(update={"city": None})
     richer = posting(
         "new",
-        title="Senior Data Analyst",
+        title="Data Analyst",
         snippet="SQL Python Tableau reporting for sales dashboards and planning.",
         created=datetime(2026, 1, 1, tzinfo=UTC),
         salary_min=100_000,
-    )
+    ).model_copy(update={"city": None})
 
     unique, removed_count, log = deduplicate_postings(
         [earlier, richer], near_duplicate_threshold=85
@@ -137,6 +137,22 @@ def test_near_duplicates_keep_most_complete_record_and_audit_collapsed_uid() -> 
     assert unique[0].uid == "adzuna:new"
     assert unique[0].merged_duplicate_ids == ["adzuna:old"]
     assert log[0]["reason"] == "near_duplicate"
+
+
+def test_near_duplicate_does_not_merge_different_titles_from_same_employer() -> None:
+    vector_search = posting(
+        "vector", title="Principal Software Engineer - Vector Search",
+        company="Elastic", snippet="Build distributed search and platform software.",
+    )
+    storage_engine = posting(
+        "storage", title="Principal Software Engineer - Storage Engine",
+        company="Elastic", snippet="Build distributed storage and platform software.",
+    )
+
+    unique, removed_count, _log = deduplicate_postings([vector_search, storage_engine])
+
+    assert len(unique) == 2
+    assert removed_count == 0
 
 
 def test_relevance_filters_excluded_roles_and_logs_only_first_twenty() -> None:

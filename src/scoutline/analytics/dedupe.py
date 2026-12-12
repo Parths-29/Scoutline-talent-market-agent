@@ -196,11 +196,17 @@ def deduplicate_postings(
     near_clusters: list[dict[str, Any]] = []
     for first_index, candidate in exact_clusters:
         company = normalize_company(candidate.company)
+        title = clean_text(candidate.title)
+        city = clean_text(candidate.city or candidate.location_display)
         searchable_text = clean_text(f"{candidate.title} {candidate.description_snippet[:200]}")
         match: dict[str, Any] | None = None
         if company and company not in {"unknown", "unknown employer"}:
             for cluster in near_clusters:
-                if cluster["company"] != company:
+                if (
+                    cluster["company"] != company
+                    or cluster["title"] != title
+                    or cluster["city"] != city
+                ):
                     continue
                 score = fuzz.token_set_ratio(searchable_text, cluster["searchable_text"])
                 if score >= near_duplicate_threshold:
@@ -211,6 +217,8 @@ def deduplicate_postings(
                 {
                     "first_index": first_index,
                     "company": company,
+                    "title": title,
+                    "city": city,
                     "posting": candidate,
                     "searchable_text": searchable_text,
                 }
