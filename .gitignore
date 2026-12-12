@@ -11,3 +11,4 @@ __pycache__/
 /frontend/screenshots/
 /frontend/.env.local
 /frontend/.env.*.local
+/docs/private/
