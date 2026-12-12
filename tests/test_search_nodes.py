@@ -34,8 +34,8 @@ def test_fetch_agent_sends_a_user_content_message_to_gemini(monkeypatch) -> None
             return self
 
         def invoke(self, messages):
-            assert isinstance(messages[0], HumanMessage)
-            assert "Approved plan" in messages[0].content
+            assert isinstance(messages[-1], HumanMessage)
+            assert "Approved plan" in messages[-1].content
             return AIMessage(content="Done.")
 
     monkeypatch.setattr(search_nodes, "get_llm", lambda *_args, **_kwargs: FakeModel())
@@ -57,7 +57,7 @@ def test_fetch_agent_sends_a_user_content_message_to_gemini(monkeypatch) -> None
             pages_per_query=1,
             rationale="Find analyst postings in the requested city.",
         ),
-        "fetch_messages": [],
+        "fetch_messages": [AIMessage(content="A prior search pass completed.")],
         "fetch_tool_rounds": 0,
         "raw_postings": [],
     })
