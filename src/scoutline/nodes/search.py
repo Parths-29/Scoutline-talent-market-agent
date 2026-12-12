@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from time import perf_counter
 from typing import Any
 
@@ -12,7 +13,13 @@ from langgraph.types import interrupt
 from pydantic import ValidationError
 
 from scoutline.config import Settings
-from scoutline.llm import ModelInvocationError, get_llm, invoke_with_fallback, structured_call
+from scoutline.llm import (
+    ModelInvocationError,
+    StructuredCallError,
+    get_llm,
+    invoke_with_fallback,
+    structured_call,
+)
 from scoutline.nodes.routing import MAX_FETCH_TOOL_TURNS
 from scoutline.prompts.search_planner import SEARCH_PLANNER_PROMPT
 from scoutline.schemas import SearchPlan
@@ -30,6 +37,10 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
         if settings.gemini_fallback_model
         else None
     )
+    alternate_tool_models = [
+        get_llm("fallback", temperature=0.1, settings=settings, api_key=key).bind_tools([search_tool])
+        for key in settings.gemini_extra_api_keys
+    ] if settings.gemini_fallback_model else []
 
     def plan_search(state: dict[str, Any]) -> dict[str, Any]:
         """Generate a bounded plan from the normalized request context."""
@@ -46,24 +57,45 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
             "max_pages_per_query": settings.max_pages_per_query,
             "max_results_per_page": min(settings.results_per_page, 50),
         }
-        outcome = structured_call(
-            SearchPlan,
-            [SystemMessage(content=SEARCH_PLANNER_PROMPT), HumanMessage(content=str(context))],
-            node_name="plan_search",
-            settings=settings,
-            temperature=0.1,
-        )
-        source_location = state.get("location") or outcome.output.location
-        normalized_location = normalize_adzuna_location(source_location, state.get("country_code", outcome.output.country_code))
+        try:
+            outcome = structured_call(
+                SearchPlan,
+                [SystemMessage(content=SEARCH_PLANNER_PROMPT), HumanMessage(content=str(context))],
+                node_name="plan_search", settings=settings, temperature=0.1,
+            )
+            planned = outcome.output
+            llm_telemetry = outcome.telemetry
+            deterministic = False
+        except StructuredCallError as exc:
+            role = state.get("role", "Professional")
+            variants = [role]
+            if "data analyst" in role.casefold():
+                variants.extend(["Business Intelligence Analyst", "Data Analytics Specialist"])
+            elif "software engineer" in role.casefold() or "software developer" in role.casefold():
+                variants.extend(["Software Developer", "Application Engineer"])
+            else:
+                base = re.sub(r"\s+", " ", role).strip()
+                variants.extend([f"{base} Specialist", f"{base} Associate"])
+            planned = SearchPlan(
+                title_variants=list(dict.fromkeys(variants))[:3], location=state.get("location", ""),
+                country_code=state.get("country_code", "US"), exclude_terms=[], seniority=state.get("seniority"),
+                work_mode=state.get("work_mode", "unknown"), max_age_days=30, target_postings=100,
+                pages_per_query=settings.max_pages_per_query,
+                rationale="Deterministic plan fallback based on the requested role and location because the model service was unavailable.",
+            )
+            llm_telemetry = [*exc.telemetry, {"node": "plan_search", "note": "deterministic plan fallback"}]
+            deterministic = True
+        source_location = state.get("location") or planned.location
+        normalized_location = normalize_adzuna_location(source_location, state.get("country_code", planned.country_code))
         assumptions = list(state.get("assumptions_and_caveats", []))
         if normalized_location.casefold() != source_location.casefold():
             assumptions.append(
                 f"Search location normalized from {source_location} to {normalized_location} for Adzuna; the original request is retained."
             )
-        plan = outcome.output.model_copy(update={
+        plan = planned.model_copy(update={
             "location": normalized_location,
-            "country_code": (state.get("country_code") or outcome.output.country_code).upper(),
-            "seniority": state.get("seniority") or outcome.output.seniority,
+            "country_code": (state.get("country_code") or planned.country_code).upper(),
+            "seniority": state.get("seniority") or planned.seniority,
             "work_mode": state.get("work_mode", "unknown"),
             # Paging is deterministic Python policy; the planner cannot reduce it
             # to one page. The human can still approve a smaller plan limit.
@@ -73,7 +105,8 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
             "search_plan": plan,
             "plan_approved": False,
             "assumptions_and_caveats": assumptions,
-            "telemetry": [*outcome.telemetry, {"node": "plan_search", "elapsed_ms": round((perf_counter() - started) * 1000, 1)}],
+            "telemetry": [*llm_telemetry, {"node": "plan_search", "elapsed_ms": round((perf_counter() - started) * 1000, 1)}],
+            **({"deterministic_fallbacks": ["plan_search"]} if deterministic else {}),
         }
 
     def approve_plan(state: dict[str, Any]) -> dict[str, Any]:
@@ -179,7 +212,7 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
         try:
             response, llm_telemetry = invoke_with_fallback(
                 tool_model, fallback_tool_model, messages,
-                node_name="fetch_agent", settings=settings,
+                node_name="fetch_agent", settings=settings, alternate_fallbacks=alternate_tool_models,
             )
         except ModelInvocationError as failure:
             attempts = failure.telemetry

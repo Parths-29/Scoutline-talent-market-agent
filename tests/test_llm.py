@@ -16,6 +16,7 @@ def _settings():
         gemini_api_key="test-key",
         gemini_model="primary-test",
         gemini_fallback_model="fallback-test",
+        llm_max_rpm=6000,
     )
 
 
@@ -174,3 +175,51 @@ def test_tool_model_retries_transient_503_before_fallback(monkeypatch) -> None:
     assert telemetry[0]["error_class"] == "ProviderUnavailable"
     assert telemetry[0]["note"] == "retrying transient provider response"
     assert telemetry[0]["retry_delay_ms"] == 600.0
+
+
+def test_tool_model_respects_retry_after_hint(monkeypatch) -> None:
+    class GoogleRateLimitError(Exception):
+        pass
+
+    class FakeRunnable:
+        def __init__(self):
+            self.calls = 0
+
+        def invoke(self, _prompt):
+            self.calls += 1
+            if self.calls == 1:
+                raise GoogleRateLimitError("429 resource exhausted; retryDelay: 2.5s")
+            return AIMessage(content="ok")
+
+    delays = []
+    monkeypatch.setattr(llm, "sleep", delays.append)
+    response, telemetry = llm.invoke_with_fallback(
+        FakeRunnable(), None, [], node_name="fetch_agent", settings=_settings(),
+    )
+    assert response.content == "ok"
+    assert delays == [2.5]
+    assert telemetry[0]["retry_delay_ms"] == 2500.0
+    assert telemetry[0]["note"] == "retrying after provider Retry-After"
+
+
+def test_invalid_primary_model_fails_fast_without_fallback(monkeypatch) -> None:
+    class FakeRunnable:
+        def with_structured_output(self, *_args, **_kwargs):
+            return self
+
+        def invoke(self, _prompt):
+            raise RuntimeError("models/no-such-model not found (404)")
+
+    roles = []
+    def get_model(role, **_kwargs):
+        roles.append(role)
+        return FakeRunnable()
+
+    monkeypatch.setattr(llm, "get_llm", get_model)
+    try:
+        llm.structured_call(ClarityAssessment, [], node_name="clarity", settings=_settings())
+    except llm.StructuredCallError as exc:
+        assert "invalid or unavailable" in str(exc)
+    else:
+        raise AssertionError("invalid model should fail")
+    assert roles == ["primary"]

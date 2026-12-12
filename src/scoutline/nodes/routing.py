@@ -40,7 +40,7 @@ def route_after_dedupe(state: dict[str, Any], settings: Settings) -> str | list[
         return "compute_stats"
 
     postings = state["unique_postings"]
-    batch_size = min(200, max(1, settings.batch_size))
+    batch_size = min(60, max(1, settings.batch_size))
     batches = [postings[index:index + batch_size] for index in range(0, count, batch_size)]
     return [
         Send("analyze_batch", {"batch_id": f"batch-{index + 1:03d}", "postings": batch})

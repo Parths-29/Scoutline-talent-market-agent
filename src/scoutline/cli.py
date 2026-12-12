@@ -91,7 +91,7 @@ def run_interactive(
     settings = load_settings()
     graph = build_graph(settings=settings)
     thread_id = thread_id or str(uuid.uuid4())
-    config = {"configurable": {"thread_id": thread_id}}
+    config = {"configurable": {"thread_id": thread_id}, "max_concurrency": settings.max_parallel_batches}
     snapshot = graph.get_state(config)
     pending = _pending_interrupt(snapshot)
 

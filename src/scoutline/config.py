@@ -27,6 +27,10 @@ class Settings:
     max_broaden_retries: int
     langsmith_tracing: bool
     langsmith_api_key: str
+    llm_max_rpm: int
+    max_parallel_batches: int
+    llm_skill_extraction: str
+    gemini_extra_api_keys: tuple[str, ...]
 
 
 def _positive_int(name: str, default: int, *, allow_zero: bool = False) -> int:
@@ -64,4 +68,8 @@ def load_settings(env_file: str | Path | None = ".env") -> Settings:
         max_broaden_retries=_positive_int("MAX_BROADEN_RETRIES", 2, allow_zero=True),
         langsmith_tracing=os.getenv("LANGSMITH_TRACING", "false").strip().lower() in {"1", "true", "yes"},
         langsmith_api_key=os.getenv("LANGSMITH_API_KEY", ""),
+        llm_max_rpm=_positive_int("LLM_MAX_RPM", 15),
+        max_parallel_batches=_positive_int("MAX_PARALLEL_BATCHES", 2),
+        llm_skill_extraction=os.getenv("LLM_SKILL_EXTRACTION", "auto").strip().lower(),
+        gemini_extra_api_keys=tuple(key.strip() for key in os.getenv("GEMINI_EXTRA_API_KEYS", "").split(",") if key.strip()),
     )

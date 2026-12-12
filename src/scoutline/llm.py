@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import random
+import re
+import threading
 from collections.abc import Sequence
 from dataclasses import dataclass
-from time import perf_counter, sleep
+from time import monotonic, perf_counter, sleep
 from typing import Any, Generic, Literal, TypeVar
 
 from langchain_core.exceptions import ModelRateLimitError, OutputParserException
@@ -17,6 +19,31 @@ from scoutline.config import Settings, load_settings
 
 ModelRole = Literal["primary", "fallback"]
 SchemaT = TypeVar("SchemaT", bound=BaseModel)
+
+
+class _TokenBucket:
+    """Process-wide request bucket so concurrent graph threads cannot burst."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._tokens = 1.0
+        self._updated = monotonic()
+
+    def acquire(self, rpm: int) -> None:
+        rate = max(1, rpm) / 60.0
+        while True:
+            with self._lock:
+                now = monotonic()
+                self._tokens = min(1.0, self._tokens + (now - self._updated) * rate)
+                self._updated = now
+                if self._tokens >= 1.0:
+                    self._tokens -= 1.0
+                    return
+                delay = (1.0 - self._tokens) / rate
+            threading.Event().wait(delay)
+
+
+_LLM_BUCKET = _TokenBucket()
 
 
 class StructuredCallError(RuntimeError):
@@ -70,14 +97,16 @@ def get_llm(
     *,
     temperature: float = 0.1,
     settings: Settings | None = None,
+    api_key: str | None = None,
 ) -> ChatGoogleGenerativeAI:
     """Build the configured primary or fallback model at a low temperature."""
     if not 0 <= temperature <= 0.2:
         raise ValueError("temperature must be between 0 and 0.2 for Scoutline tasks.")
     configured = settings or load_settings()
-    if not configured.gemini_api_key:
+    selected_key = api_key or configured.gemini_api_key
+    if not selected_key:
         raise ValueError("GEMINI_API_KEY is required to run Scoutline language-model tasks.")
-    return _create_provider_llm(model_name(configured, role=role), configured.gemini_api_key, temperature)
+    return _create_provider_llm(model_name(configured, role=role), selected_key, temperature)
 
 
 def build_model(model: str | None = None, *, settings: Settings | None = None):
@@ -119,13 +148,13 @@ def _record_attempt(
     if isinstance(raw_content, list):
         raw_content = " ".join(str(item.get("text", "")) if isinstance(item, dict) else str(item) for item in raw_content)
     raw_prefix = str(raw_content)[:300] if raw_content is not None else None
-    for secret in (settings.gemini_api_key, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key, settings.langsmith_api_key):
+    for secret in (settings.gemini_api_key, *settings.gemini_extra_api_keys, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key, settings.langsmith_api_key):
         if secret and raw_prefix:
             raw_prefix = raw_prefix.replace(secret, "[REDACTED]")
     safe_error = None
     if error is not None:
         safe_error = " ".join(str(error).split())
-        for secret in (settings.gemini_api_key, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key, settings.langsmith_api_key):
+        for secret in (settings.gemini_api_key, *settings.gemini_extra_api_keys, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key, settings.langsmith_api_key):
             if secret:
                 safe_error = safe_error.replace(secret, "[REDACTED]")
         safe_error = safe_error[:300]
@@ -161,6 +190,13 @@ def _is_daily_quota(error: Exception) -> bool:
     return any(marker in message for marker in ("requests per day", "rpd", "per_day", "requestsperday"))
 
 
+def _is_invalid_model(error: Exception) -> bool:
+    message = str(error).casefold()
+    return any(token in message for token in ("model not found", "invalid model", "unknown model", "models/")) and any(
+        marker in message for marker in ("not found", "invalid", "does not exist", "404")
+    )
+
+
 def _is_server_error(error: Exception) -> bool:
     """Recognize retryable 5xx provider responses without retrying hard failures."""
     status = getattr(error, "status_code", None) or getattr(error, "code", None)
@@ -182,24 +218,31 @@ def _invoke_with_retry(
     telemetry: list[dict[str, Any]],
     first_attempt: int,
 ) -> Any:
-    """Retry one transient 429 or 5xx with jitter; send daily quota to fallback."""
+    """Pace calls, respect provider retry hints, then use jittered retry."""
     for retry_index in range(2):
         started = perf_counter()
         try:
+            _LLM_BUCKET.acquire(settings.llm_max_rpm)
             raw = runnable.invoke(prompt)
         except Exception as exc:
             is_transient = (_is_rate_limit(exc) and not _is_daily_quota(exc)) or _is_server_error(exc)
             if retry_index == 0 and is_transient:
-                delay = 0.5 + random.uniform(0.0, 0.5)
+                retry_hint = re.search(
+                    r"retry(?:[- ]after|delay)\s*[\"']?\s*[:=]\s*[\"']?([0-9.]+)\s*s?",
+                    str(exc), re.IGNORECASE,
+                )
+                delay = float(retry_hint.group(1)) if retry_hint else 0.5 + random.uniform(0.0, 0.5)
                 _record_attempt(
                     telemetry, node_name, role, first_attempt + retry_index, started, settings,
-                    "retrying transient provider response", error=exc, retry_delay_ms=delay * 1000,
+                    ("retrying after provider Retry-After" if retry_hint else "retrying transient provider response"),
+                    error=exc, retry_delay_ms=delay * 1000,
                 )
                 sleep(delay)
                 continue
             _record_attempt(
                 telemetry, node_name, role, first_attempt + retry_index, started, settings,
-                "provider invocation failed", error=exc,
+                "quota exhausted; another model on the same project may share this limit" if _is_daily_quota(exc)
+                else "provider invocation failed", error=exc,
             )
             raise ModelInvocationError(exc, telemetry) from exc
         _record_attempt(
@@ -217,6 +260,7 @@ def invoke_with_fallback(
     *,
     node_name: str,
     settings: Settings,
+    alternate_fallbacks: Sequence[Any] = (),
 ) -> tuple[Any, list[dict[str, Any]]]:
     """Invoke a tool-capable model with visible 429 retry and fallback telemetry."""
     telemetry: list[dict[str, Any]] = []
@@ -229,14 +273,22 @@ def invoke_with_fallback(
     except ModelInvocationError:
         if fallback is None:
             raise
-    try:
-        response = _invoke_with_retry(
-            fallback, prompt, node_name=node_name, role="fallback", settings=settings,
-            telemetry=telemetry, first_attempt=len(telemetry) + 1,
-        )
-        return response, telemetry
-    except ModelInvocationError as fallback_error:
+    fallbacks = ([fallback] if fallback is not None else []) + list(alternate_fallbacks)
+    fallback_error: ModelInvocationError | None = None
+    for candidate in fallbacks:
+        try:
+            response = _invoke_with_retry(
+                candidate, prompt, node_name=node_name, role="fallback", settings=settings,
+                telemetry=telemetry, first_attempt=len(telemetry) + 1,
+            )
+            return response, telemetry
+        except ModelInvocationError as exc:
+            fallback_error = exc
+            if _is_invalid_model(exc.original):
+                raise
+    if fallback_error is not None:
         raise ModelInvocationError(fallback_error.original, telemetry) from fallback_error.original
+    raise ModelInvocationError(ValueError("No fallback Gemini model is configured."), telemetry)
 
 
 def structured_call(
@@ -258,8 +310,8 @@ def structured_call(
     retry_errors = (ValidationError, OutputParserException, ValueError, TypeError)
     primary_error: Exception | None = None
 
-    def invoke(role: ModelRole, prompt: Sequence[BaseMessage | dict[str, Any]], attempt: int) -> SchemaT:
-        runnable = get_llm(role, temperature=temperature, settings=configured).with_structured_output(
+    def invoke(role: ModelRole, prompt: Sequence[BaseMessage | dict[str, Any]], attempt: int, api_key: str | None = None) -> SchemaT:
+        runnable = get_llm(role, temperature=temperature, settings=configured, api_key=api_key).with_structured_output(
             schema, include_raw=True,
         )
         result = _invoke_with_retry(
@@ -275,7 +327,7 @@ def structured_call(
                     attempts[-1]["error_class"] = type(parse_error).__name__
                     attempts[-1]["error_message"] = " ".join(str(parse_error).split())[:300]
                     attempts[-1]["malformed_response_prefix"] = str(getattr(raw_message, "content", raw_message))[:300]
-                    for secret in (configured.gemini_api_key, configured.adzuna_app_id, configured.adzuna_app_key, configured.jooble_api_key, configured.langsmith_api_key):
+                    for secret in (configured.gemini_api_key, *configured.gemini_extra_api_keys, configured.adzuna_app_id, configured.adzuna_app_key, configured.jooble_api_key, configured.langsmith_api_key):
                         if secret:
                             attempts[-1]["error_message"] = attempts[-1]["error_message"].replace(secret, "[REDACTED]")
                             attempts[-1]["malformed_response_prefix"] = attempts[-1]["malformed_response_prefix"].replace(secret, "[REDACTED]")
@@ -289,7 +341,7 @@ def structured_call(
                 attempts[-1]["error_class"] = type(exc).__name__
                 attempts[-1]["error_message"] = " ".join(str(exc).split())[:300]
                 attempts[-1]["malformed_response_prefix"] = str(getattr(result, "content", result))[:300]
-                for secret in (configured.gemini_api_key, configured.adzuna_app_id, configured.adzuna_app_key, configured.jooble_api_key, configured.langsmith_api_key):
+                for secret in (configured.gemini_api_key, *configured.gemini_extra_api_keys, configured.adzuna_app_id, configured.adzuna_app_key, configured.jooble_api_key, configured.langsmith_api_key):
                     if secret:
                         attempts[-1]["error_message"] = attempts[-1]["error_message"].replace(secret, "[REDACTED]")
                         attempts[-1]["malformed_response_prefix"] = attempts[-1]["malformed_response_prefix"].replace(secret, "[REDACTED]")
@@ -314,13 +366,34 @@ def structured_call(
             return StructuredCallResult(invoke("primary", retry_messages, 2), attempts)
         except Exception as retry_error:  # noqa: BLE001 - a retry failure is deliberately handed to fallback.
             primary_error = retry_error
-    except Exception as call_error:  # noqa: BLE001 - provider errors deliberately proceed to fallback.
+    except Exception as call_error:
         primary_error = call_error
+        if _is_invalid_model(call_error):
+            raise StructuredCallError(
+                f"Configured primary model '{model_name(configured)}' is invalid or unavailable; correct GEMINI_MODEL.",
+                attempts,
+            ) from call_error
 
-    try:
-        fallback_output = invoke("fallback", original_messages, len(attempts) + 1)
-        return StructuredCallResult(fallback_output, attempts)
-    except Exception as fallback_error:  # Convert provider/parser details into one safe, actionable error.
+    fallback_error: Exception | None = None
+    # Additional demo keys are supplied locally through GEMINI_EXTRA_API_KEYS.
+    # They are never included in model names, telemetry, or error messages.
+    key_pool = [configured.gemini_api_key, *configured.gemini_extra_api_keys]
+    for key_index, api_key in enumerate(key_pool):
+        if not api_key:
+            continue
+        try:
+            fallback_output = invoke("fallback", original_messages, len(attempts) + 1, api_key=api_key)
+            if key_index:
+                attempts[-1]["note"] = "validated using alternate configured API key"
+            return StructuredCallResult(fallback_output, attempts)
+        except Exception as exc:
+            fallback_error = exc
+            if _is_invalid_model(exc):
+                raise StructuredCallError(
+                    f"Configured fallback model '{model_name(configured, role='fallback')}' is invalid or unavailable; correct GEMINI_FALLBACK_MODEL.",
+                    attempts,
+                ) from exc
+    if fallback_error is not None:
         primary_model = model_name(configured, role="primary")
         fallback_model = configured.gemini_fallback_model or "(not configured)"
         raise StructuredCallError(
@@ -329,6 +402,7 @@ def structured_call(
             "Check the prompt/schema or model configuration.",
             attempts,
         ) from fallback_error
+    raise StructuredCallError("No Gemini API key is configured for the fallback model.", attempts)
 
 
 def structured_model(schema: type, *, settings: Settings | None = None):

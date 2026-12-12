@@ -16,6 +16,10 @@ Copy-Item .env.example .env
 
 Fill in `GEMINI_API_KEY`, `ADZUNA_APP_ID`, and `ADZUNA_APP_KEY` in `.env`. `JOOBLE_API_KEY` is optional and enables a US fallback when Adzuna fails or returns no results. Keep `.env` local; it is ignored by Git. The default Gemini model is `gemini-3.8-flash`; `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` can override model choices.
 
+For provider outages, add separately issued Gemini keys to the local comma-separated `GEMINI_EXTRA_API_KEYS`. Scoutline only tries these with the configured fallback model after the primary and regular fallback attempts fail; keys are never written to logs. Multiple keys from the same Google project share that project's quotas, so key rotation does not guarantee additional capacity. Keys pasted into chat should be treated as exposed: revoke them and create replacements before using this feature.
+
+LLM safety controls: `LLM_MAX_RPM` defaults to 15 model requests/minute and uses one process-wide token bucket; `MAX_PARALLEL_BATCHES` defaults to 2 and is passed as LangGraph's `max_concurrency`; `LLM_SKILL_EXTRACTION` is `auto` (default), `on`, or `off`. Auto mode skips long-tail LLM extraction when dictionary matching covers at least 70% of postings in a batch. Batch size is capped at 60.
+
 The checkpoint database is stored at `data/checkpoints.db` by default. The application creates the directory and database when the graph is first initialized.
 
 ## Run from the command line
@@ -39,9 +43,12 @@ The API executes the graph in a worker thread and uses the same durable SQLite c
 | Endpoint | Purpose |
 | --- | --- |
 | `GET /health` | Liveness and configured-service booleans, without exposing keys |
+| `GET /health?deep=true` | Rate-limited (15 minutes) live Gemini, Adzuna, and SQLite checks |
 | `POST /api/runs` | Start a background run; accepts `request`, optional `currency`, `seniority`, `work_mode` |
 | `GET /api/runs/{thread_id}` | Check status, fixed progress, pause payload, and completed brief/statistics/evidence |
 | `POST /api/runs/{thread_id}/resume` | Resume the pending clarification or plan approval on the same thread |
+| `POST /api/runs/{thread_id}/retry` | Retry an errored run from its latest saved graph checkpoint |
+| `POST /api/replay` | Start an explicitly labelled saved sample with two demo pauses; no live services are called (set `DEMO_REPLAY=true`) |
 | `GET /api/evidence/{thread_id}/{posting_uid}` | Fetch one referenced posting summary |
 | `GET /api/runs/{thread_id}/download.json` | Download the validated MarketBrief JSON |
 | `GET /api/runs/{thread_id}/download.md` | Download the rendered Markdown brief |
@@ -70,6 +77,7 @@ The older `/runs` and `/evidence` paths accept the previous Copilot UI contract 
 - Salary predictions are not combined with employer-disclosed pay for primary salary statistics. Sparse salary coverage is reported as a limitation.
 - Skill extraction is sent in batches of at most 200 postings. The LLM receives bounded titles and snippets for extraction; narrative generation receives computed statistics and posting evidence IDs.
 - Every market insight is checked for valid posting IDs and confidence thresholds. The salary recommendation is checked against observed quartiles when those values exist.
+- If both narrative models are unavailable, the graph generates a deterministic, evidence-cited brief and marks `run_notes.llm_unavailable`; clarity and planning also have deterministic outage fallbacks.
 - Markdown briefs include the required `Jobs by Adzuna` attribution.
 
 ## Development checks
