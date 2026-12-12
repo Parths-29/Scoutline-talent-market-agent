@@ -106,9 +106,15 @@ def build_analysis_nodes(settings: Settings) -> dict[str, Any]:
         skills_by_posting: dict[str, set[str]] = {}
         agency_by_posting: dict[str, bool] = {}
         batch_errors = []
+        decisions = []
         for batch in state.get("batch_extractions", []):
             if batch.get("status") == "error":
                 batch_errors.append(batch.get("error", "A skill extraction batch failed."))
+            if batch.get("decision"):
+                decisions.append(
+                    f"Skill extraction {batch.get('batch_id', 'unknown')}: {batch['decision']} mode "
+                    f"(dictionary coverage {batch.get('dictionary_coverage', 0):.0%})."
+                )
             for row in batch.get("postings", []):
                 skills_by_posting.setdefault(row["posting_id"], set()).update(row.get("skills", []))
                 agency = row.get("is_agency_post")
@@ -121,9 +127,9 @@ def build_analysis_nodes(settings: Settings) -> dict[str, Any]:
             agency_by_posting=agency_by_posting,
             broadening_steps_taken=len(state.get("broadening_steps_taken", [])),
         )
-        if batch_errors:
+        if batch_errors or decisions:
             stats = stats.model_copy(update={
-                "data_quality_notes": [*stats.data_quality_notes, *batch_errors],
+                "data_quality_notes": [*stats.data_quality_notes, *batch_errors, *decisions],
             })
         return {
             "market_stats": stats,

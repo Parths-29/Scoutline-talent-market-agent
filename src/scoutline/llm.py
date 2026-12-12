@@ -187,9 +187,18 @@ def _is_rate_limit(error: Exception) -> bool:
 
 
 def _is_daily_quota(error: Exception) -> bool:
-    """Daily exhaustion cannot be repaired by an immediate retry; fallback instead."""
+    """Recognize exhausted quota (daily or otherwise), which another same-project model may share."""
     message = str(error).casefold()
-    return any(marker in message for marker in ("requests per day", "rpd", "per_day", "requestsperday"))
+    return any(marker in message for marker in (
+        "requests per day", "rpd", "per_day", "requestsperday", "quota exhausted",
+        "quota has been exceeded", "quota exceeded", "resource_exhausted", "check quota",
+    ))
+
+
+def _is_safety_block(error: Exception) -> bool:
+    """Identify policy blocks so telemetry distinguishes them from service outages."""
+    message = str(error).casefold()
+    return any(marker in message for marker in ("safety", "blocked by policy", "prohibited content"))
 
 
 def _is_invalid_model(error: Exception) -> bool:
@@ -244,6 +253,7 @@ def _invoke_with_retry(
             _record_attempt(
                 telemetry, node_name, role, first_attempt + retry_index, started, settings,
                 "quota exhausted; another model on the same project may share this limit" if _is_daily_quota(exc)
+                else "safety block; response will not be retried on this model" if _is_safety_block(exc)
                 else "provider invocation failed", error=exc,
             )
             raise ModelInvocationError(exc, telemetry) from exc
