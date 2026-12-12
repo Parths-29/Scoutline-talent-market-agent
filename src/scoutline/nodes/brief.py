@@ -70,7 +70,20 @@ def normalize_brief_evidence(
                 predicted_only=stats.salary.used_predicted_fallback if insight.category == "compensation" else False,
             ),
         }))
-    return brief.model_copy(update={"insights": insights})
+    band = brief.recommendations.recommended_salary_band
+    salary_band = band.model_copy(update={
+        "minimum": stats.salary.p25,
+        "maximum": stats.salary.p75,
+        "currency": stats.salary.currency,
+        "period": stats.salary.period,
+        "rationale": (
+            "Uses the deterministic central range of employer-disclosed salary observations."
+            if stats.salary.p25 is not None and stats.salary.p75 is not None
+            else "No supported disclosed salary quartiles were available; validate pay with candidates."
+        ),
+    })
+    recommendations = brief.recommendations.model_copy(update={"recommended_salary_band": salary_band})
+    return brief.model_copy(update={"insights": insights, "recommendations": recommendations})
 
 
 def _no_data_brief(state: dict[str, Any], settings: Settings) -> MarketBrief:
@@ -280,7 +293,11 @@ def build_brief_nodes(settings: Settings) -> dict[str, Any]:
                 ),
             },
         }
-        message_payload = {"market_stats": stats.model_dump(mode="json"), "run_context": context}
+        compact_stats = stats.model_dump(mode="json")
+        # The writer cites IDs from the metric ledgers. The separate posting
+        # ledger repeats those IDs alongside long URLs, so omit it from prompt.
+        compact_stats["evidence_postings"] = []
+        message_payload = {"market_stats": compact_stats, "run_context": context}
         repair_message = state.get("verification_errors", [])
         try:
             outcome = structured_call(

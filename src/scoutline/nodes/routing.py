@@ -33,13 +33,16 @@ def route_after_fetch_agent(state: dict[str, Any]) -> str:
 
 def route_after_dedupe(state: dict[str, Any], settings: Settings) -> str | list[Send]:
     """Broaden when thin, use a no-data path when empty, otherwise fan out."""
-    count = len(state.get("unique_postings", []))
+    postings_by_uid = {}
+    for posting in state.get("unique_postings", []):
+        postings_by_uid.setdefault(posting.uid, posting)
+    postings = list(postings_by_uid.values())
+    count = len(postings)
     if count < settings.min_unique_postings and state.get("search_attempts", 0) < settings.max_broaden_retries:
         return "broaden_plan"
     if count == 0:
         return "compute_stats"
 
-    postings = state["unique_postings"]
     batch_size = min(60, max(1, settings.batch_size))
     batches = [postings[index:index + batch_size] for index in range(0, count, batch_size)]
     return [
