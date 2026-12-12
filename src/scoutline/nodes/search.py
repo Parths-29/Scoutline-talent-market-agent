@@ -112,7 +112,9 @@ def build_search_nodes(settings: Settings, search_tool: BaseTool) -> dict[str, A
             f"Approved plan: {plan.model_dump_json()}\n"
             f"Raw postings saved so far: {len(state.get('raw_postings', []))}; target: {plan.target_postings}."
         )
-        response = tool_model.invoke([SystemMessage(content=prompt), *state.get("fetch_messages", [])])
+        # Gemini rejects a request containing only a system instruction; keep
+        # the per-turn task in a user message so every invocation has content.
+        response = tool_model.invoke([HumanMessage(content=prompt), *state.get("fetch_messages", [])])
         return {
             "fetch_messages": [response],
             "fetch_tool_rounds": turn + (1 if getattr(response, "tool_calls", None) else 0),
