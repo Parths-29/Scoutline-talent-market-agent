@@ -12,3 +12,4 @@ __pycache__/
 /frontend/.env.local
 /frontend/.env.*.local
 /docs/private/
+reference/
