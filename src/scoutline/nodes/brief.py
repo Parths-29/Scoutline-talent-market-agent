@@ -188,7 +188,7 @@ def deterministic_brief(state: dict[str, Any], settings: Settings) -> MarketBrie
             supporting_posting_count=len(evidence_sets["demand"]), evidence_ids=evidence_sets["demand"]),
         InsightItem(category="compensation", finding=(
             f"{salary.disclosed_count} postings disclosed pay and {salary.predicted_count} included predicted pay; "
-            f"the disclosed-pay share is {salary.disclosed_share_pct:.1f}%."
+            f"the disclosed-pay share is {salary.disclosed_share_pct:.2f}%."
         ), confidence=confidence_for("compensation", salary.disclosed_count,
             broadening_steps_taken=broadening_count, predicted_only=salary.used_predicted_fallback),
             supporting_posting_count=len(evidence_sets["compensation"]), evidence_ids=evidence_sets["compensation"],
