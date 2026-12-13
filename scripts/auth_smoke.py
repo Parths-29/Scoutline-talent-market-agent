@@ -1,12 +1,11 @@
-"""Interactive Atlas-backed auth and live-run smoke check (never prints secrets)."""
+"""Check Mongo-backed auth and replay behavior without calling paid APIs."""
 
 from __future__ import annotations
 
 import getpass
-import logging
 import os
 import sys
-import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -18,117 +17,102 @@ load_dotenv(ROOT / ".env", override=False)
 
 
 def main() -> int:
-    required = ("MONGODB_URI", "SESSION_SECRET", "GEMINI_API_KEY", "ADZUNA_APP_ID", "ADZUNA_APP_KEY")
-    missing = [name for name in required if not os.getenv(name, "").strip()]
-    if missing:
-        print("Set these variables in .env before running the live smoke check: " + ", ".join(missing))
+    if not os.getenv("MONGODB_URI", "").strip() or not os.getenv("SESSION_SECRET", "").strip():
+        print("Set MONGODB_URI and SESSION_SECRET in .env before running this check.")
         return 2
 
-    # Exercise Atlas for auth and checkpoints, while retaining local-only console OTP delivery.
     os.environ.update({
-        "AUTH_MODE": "required",
-        "ENV": "development",
-        "EMAIL_BACKEND": "console",
-        "CHECKPOINT_BACKEND": "mongo",
-        "COOKIE_SECURE": "false",
+        "AUTH_MODE": "guest", "ENV": "development", "COOKIE_SECURE": "false",
+        "CHECKPOINT_BACKEND": "sqlite", "DEMO_REPLAY": "true",
     })
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-
     import scoutline.app as app_module
 
     app_module._graph.cache_clear()
-    client_context = TestClient(app_module.create_app())
-    origin = {"Origin": "http://testserver"}
-    email = input("Test account email: ").strip()
+    email = input("Disposable test account email (must not already exist): ").strip().casefold()
     password = getpass.getpass("Test account password (hidden): ")
-    request_text = input("Search request [Engineer, Texas]: ").strip() or "Engineer, Texas"
+    if not email or len(password) < 8:
+        print("Provide a valid email and a password of at least 8 characters.")
+        return 2
 
-    with client_context as client:
-        signup = client.post(
-            "/api/auth/signup", headers=origin,
-            json={"email": email, "password": password},
-        )
-        if signup.status_code != 202:
-            print(f"Signup stopped with HTTP {signup.status_code}; check the response and account state.")
-            return 1
-        challenge_id = signup.json()["challenge_id"]
-        code = input("Enter the 6-digit development code printed above: ").strip()
-        verified = client.post(
-            "/api/auth/verify", headers=origin,
-            json={"challenge_id": challenge_id, "code": code},
-        )
-        if verified.status_code != 200:
-            print(f"Verification stopped with HTTP {verified.status_code}.")
-            return 1
-        print("Email-code verification passed.")
-
-        started = client.post("/api/runs", headers=origin, json={"request": request_text})
-        if started.status_code != 202:
-            print(f"Run start stopped with HTTP {started.status_code}.")
-            return 1
-        thread_id = started.json()["thread_id"]
-        deadline = time.monotonic() + 300
-        last_progress = None
-
-        while time.monotonic() < deadline:
-            state = client.get(f"/api/runs/{thread_id}")
-            if state.status_code != 200:
-                print(f"Run polling stopped with HTTP {state.status_code}.")
+    created_user_id: str | None = None
+    guest_id: str | None = None
+    replay_id: str | None = None
+    origin = {"Origin": "http://testserver"}
+    with TestClient(app_module.create_app()) as client:
+        try:
+            signup = client.post("/api/auth/signup", headers=origin, json={"email": email, "password": password})
+            if signup.status_code != 201:
+                print(f"Signup stopped with HTTP {signup.status_code}; use a new disposable email.")
                 return 1
-            data = state.json()
-            progress = [(item["node"], item["status"]) for item in data.get("progress", [])]
-            if progress != last_progress:
-                current = ", ".join(f"{name}: {status}" for name, status in progress if status != "pending")
-                print("Progress: " + (current or "starting"))
-                last_progress = progress
-            if data["status"] == "paused":
-                pause = data.get("interrupt", {})
-                if pause.get("type") == "clarification":
-                    answers = [input(f"{question}\nAnswer: ").strip() for question in pause.get("questions", [])]
-                    resumed = client.post(
-                        f"/api/runs/{thread_id}/resume", headers=origin,
-                        json={"value": answers},
-                    )
-                elif pause.get("type") == "plan_approval":
-                    print("Review the proposed plan shown below:")
-                    print(pause.get("plan", {}))
-                    decision = input("Type approve to continue: ").strip().casefold()
-                    if decision != "approve":
-                        print("Smoke run stopped before plan approval.")
-                        return 1
-                    resumed = client.post(
-                        f"/api/runs/{thread_id}/resume", headers=origin,
-                        json={"value": "approve"},
-                    )
-                else:
-                    print("Run paused with an unrecognized interaction.")
-                    return 1
-                if resumed.status_code != 200:
-                    print(f"Resume stopped with HTTP {resumed.status_code}.")
-                    return 1
-                time.sleep(0.5)
-                continue
-            if data["status"] == "error":
-                print("The live run ended in an error; inspect the safe error message in the local app.")
+            created_user_id = signup.json()["user"]["id"]
+            me = client.get("/api/auth/me")
+            if me.status_code != 200 or me.json().get("user", {}).get("email") != email:
+                print("Signup session check failed.")
                 return 1
-            if data["status"] == "done":
-                break
-            time.sleep(1)
-        else:
-            print("The live run exceeded the five-minute smoke-check window.")
-            return 1
+            print("PASS signup and /me session")
 
-        history = client.get("/api/me/runs")
-        if history.status_code != 200:
-            print(f"Run history stopped with HTTP {history.status_code}.")
-            return 1
-        print(f"Live run completed; owner history contains {len(history.json().get('runs', []))} run(s).")
-    return 0
+            replay = client.post("/api/replay", headers=origin, json={})
+            if replay.status_code != 202:
+                print(f"Replay start failed with HTTP {replay.status_code}.")
+                return 1
+            replay_id = replay.json()["thread_id"]
+            history = client.get("/api/me/runs")
+            if history.status_code != 200 or not any(row["thread_id"] == replay_id for row in history.json()["runs"]):
+                print("Replay run did not appear in owner history.")
+                return 1
+            print("PASS replay creation and owner history")
+
+            logged_out = client.post("/api/auth/logout", headers=origin, json={})
+            if logged_out.status_code != 200 or client.get("/api/auth/me").json().get("user") is not None:
+                print("Logout check failed.")
+                return 1
+            login = client.post("/api/auth/login", headers=origin, json={"email": email, "password": password})
+            if login.status_code != 200 or client.get("/api/auth/me").json().get("user", {}).get("email") != email:
+                print("Login check failed.")
+                return 1
+            print("PASS logout and password login")
+
+            guest = client.post("/api/auth/guest", headers=origin, json={})
+            if guest.status_code != 200:
+                print(f"Guest creation failed with HTTP {guest.status_code}.")
+                return 1
+            guest_id = guest.json()["guest_id"]
+            store = client.app.state.auth_store
+            day = datetime.now(UTC).date().isoformat()
+            store.usage.update_one(
+                {"owner_id": guest_id, "day": day},
+                {"$set": {"runs": int(os.getenv("GUEST_RUNS_PER_DAY", "2"))}}, upsert=True,
+            )
+            quota = client.post("/api/runs", headers=origin, json={"request": "quota smoke; must not start"})
+            if quota.status_code != 429 or quota.json().get("code") != "quota_exceeded":
+                print(f"Quota check returned HTTP {quota.status_code}, expected 429.")
+                return 1
+            print("PASS guest session and quota rejection")
+
+            hidden = client.get(f"/api/runs/{replay_id}")
+            if hidden.status_code != 404:
+                print(f"Ownership check returned HTTP {hidden.status_code}, expected 404.")
+                return 1
+            print("PASS cross-owner run access returns 404")
+            return 0
+        finally:
+            store = getattr(client.app.state, "auth_store", None)
+            if store is not None:
+                if created_user_id:
+                    store.sessions.delete_many({"owner_id": created_user_id})
+                    store.users.delete_one({"_id": __import__("bson").ObjectId(created_user_id)})
+                    store.runs_index.delete_many({"owner_id": created_user_id})
+                    store.usage.delete_many({"owner_id": created_user_id})
+                if guest_id:
+                    store.sessions.delete_many({"owner_id": guest_id})
+                    store.usage.delete_many({"owner_id": guest_id})
+            if replay_id:
+                app_module._replay_runs.pop(replay_id, None)
 
 
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except KeyboardInterrupt:
-        print("Live smoke check stopped by user.")
+        print("Auth smoke check stopped by user.")
         raise SystemExit(130)

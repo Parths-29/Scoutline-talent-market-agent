@@ -38,17 +38,7 @@ class Settings:
     session_secret: str
     session_ttl_days: int
     cookie_secure: bool
-    email_backend: str
-    email_from: str
-    brevo_api_key: str
-    resend_api_key: str
-    smtp_host: str
-    smtp_port: int
-    smtp_username: str
-    smtp_password: str
-    smtp_starttls: bool
-    otp_ttl_minutes: int
-    otp_max_attempts: int
+    signups_per_ip_per_day: int
     guest_runs_per_day: int
     user_runs_per_day: int
     global_runs_per_day: int
@@ -120,17 +110,7 @@ def load_settings(env_file: str | Path | None = ".env") -> Settings:
         session_secret=os.getenv("SESSION_SECRET", ""),
         session_ttl_days=_positive_int("SESSION_TTL_DAYS", 14),
         cookie_secure=_bool("COOKIE_SECURE", False),
-        email_backend=_choice("EMAIL_BACKEND", "console", {"console", "brevo", "resend", "smtp"}),
-        email_from=os.getenv("EMAIL_FROM", ""),
-        brevo_api_key=os.getenv("BREVO_API_KEY", ""),
-        resend_api_key=os.getenv("RESEND_API_KEY", ""),
-        smtp_host=os.getenv("SMTP_HOST", ""),
-        smtp_port=_positive_int("SMTP_PORT", 587),
-        smtp_username=os.getenv("SMTP_USERNAME", ""),
-        smtp_password=os.getenv("SMTP_PASSWORD", ""),
-        smtp_starttls=_bool("SMTP_STARTTLS", True),
-        otp_ttl_minutes=_positive_int("OTP_TTL_MINUTES", 10),
-        otp_max_attempts=_positive_int("OTP_MAX_ATTEMPTS", 5),
+        signups_per_ip_per_day=_positive_int("SIGNUPS_PER_IP_PER_DAY", 5),
         guest_runs_per_day=_positive_int("GUEST_RUNS_PER_DAY", 2),
         user_runs_per_day=_positive_int("USER_RUNS_PER_DAY", 10),
         global_runs_per_day=_positive_int("GLOBAL_RUNS_PER_DAY", 60),

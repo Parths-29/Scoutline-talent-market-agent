@@ -38,7 +38,6 @@ class MongoCollections:
     def __init__(self, database: Any) -> None:
         self.users = database["users"]
         self.sessions = database["sessions"]
-        self.otp_challenges = database["otp_challenges"]
         self.usage = database["usage"]
         self.runs_index = database["runs_index"]
 
@@ -46,8 +45,6 @@ class MongoCollections:
         self.users.create_index("email", unique=True)
         self.sessions.create_index("token_hash", unique=True)
         self.sessions.create_index("expires_at", expireAfterSeconds=0)
-        self.otp_challenges.create_index("challenge_id", unique=True)
-        self.otp_challenges.create_index("expires_at", expireAfterSeconds=0)
         self.usage.create_index([("owner_id", 1), ("day", 1)], unique=True)
         self.runs_index.create_index("thread_id", unique=True)
         self.runs_index.create_index([("owner_id", 1), ("created_at", -1)])

@@ -22,7 +22,9 @@ ORIGIN = {"Origin": "http://testserver"}
 def clear_auth_limits(monkeypatch):
     from scoutline import auth
 
-    auth._attempts.clear()
+    auth._auth_requests.clear()
+    auth._login_failures.clear()
+    auth._signup_counts.clear()
     monkeypatch.setattr(auth, "_dummy_hash", None)
 
 
@@ -32,7 +34,6 @@ def _settings(mode: str = "required", **updates):
         "mongodb_uri": "mongodb://fake.invalid",
         "mongodb_db": "scoutline_test",
         "session_secret": "test-session-secret-that-is-longer-than-32-bytes",
-        "email_backend": "console",
         "environment": "development",
     }
     values.update(updates)
@@ -44,9 +45,8 @@ def _app(monkeypatch, mode: str = "required", **updates):
 
     database = mongomock.MongoClient()[f"auth-{mode}-{id(monkeypatch)}"]
     store = DatabaseCollections(database)
+    store.create_indexes()
     settings = _settings(mode, **updates)
-    monkeypatch.setattr("scoutline.auth._send_code", lambda _s, email, code: _codes.__setitem__(email, code))
-    _codes.clear()
     app = app_module.create_app(
         settings_provider=lambda: settings,
         auth_store_factory=lambda: store,
@@ -57,128 +57,113 @@ def _app(monkeypatch, mode: str = "required", **updates):
     return app, store, settings
 
 
-_codes: dict[str, str] = {}
+def _signup(client: TestClient, email: str, password: str = "a-long-test-password"):
+    return client.post("/api/auth/signup", headers=ORIGIN, json={"email": email, "password": password})
 
 
-def _signup(client: TestClient, email: str) -> str:
-    response = client.post("/api/auth/signup", headers=ORIGIN, json={"email": email, "password": "a-long-test-password"})
-    assert response.status_code == 202, response.text
-    return response.json()["challenge_id"]
+def _login(client: TestClient, email: str, password: str):
+    return client.post("/api/auth/login", headers=ORIGIN, json={"email": email, "password": password})
 
 
-def _verify(client: TestClient, challenge_id: str, email: str):
-    response = client.post(
-        "/api/auth/verify", headers=ORIGIN,
-        json={"challenge_id": challenge_id, "code": _codes[email]},
-    )
-    return response
-
-
-def test_signup_verify_session_and_me(monkeypatch):
+def test_signup_creates_session_and_me(monkeypatch):
     app, store, _settings_value = _app(monkeypatch)
     with TestClient(app) as client:
-        challenge = _signup(client, "Analyst@Example.com")
-        assert store.users.find_one({"email": "analyst@example.com"})["verified"] is False
-        verified = _verify(client, challenge, "analyst@example.com")
-        assert verified.status_code == 200
-        assert verified.json()["user"]["email"] == "analyst@example.com"
-        cookie = verified.headers["set-cookie"]
+        created = _signup(client, "Analyst@Example.com")
+        assert created.status_code == 201
+        assert created.json()["user"]["email"] == "analyst@example.com"
+        assert set(created.json()["user"]) == {"id", "email"}
+        cookie = created.headers["set-cookie"]
         assert "HttpOnly" in cookie and "SameSite=lax" in cookie and "Path=/" in cookie
-        assert "scoutline_session" in cookie
         session = store.sessions.find_one({})
         assert len(session["token_hash"]) == 64
         assert session["token_hash"] not in cookie
+        assert store.users.find_one({"email": "analyst@example.com"})["password_hash"]
         me = client.get("/api/auth/me")
         assert me.status_code == 200
-        assert me.json()["user"]["verified"] is True
+        assert me.json()["user"]["email"] == "analyst@example.com"
         assert me.json()["quota"]["limit"] == 10
-        assert store.users.find_one({"email": "analyst@example.com"})["verified"] is True
-        assert _verify(client, challenge, "analyst@example.com").status_code == 400
+        assert client.get("/api/auth/me").json()["mode"] == "required"
+
+
+def test_signup_duplicate_email_conflict(monkeypatch):
+    app, _store, _settings_value = _app(monkeypatch)
+    with TestClient(app) as client:
+        assert _signup(client, "same@example.com").status_code == 201
+        duplicate = _signup(client, "SAME@example.com")
+        assert duplicate.status_code == 409
+        assert duplicate.json()["code"] == "email_already_registered"
+        assert "already exists" in duplicate.json()["message"]
 
 
 def test_login_unknown_and_wrong_password_share_generic_401(monkeypatch):
-    app, store, _settings_value = _app(monkeypatch)
-    from scoutline.auth import _password_hasher
-
-    with TestClient(app) as client:
-        challenge = _signup(client, "known@example.com")
-        _verify(client, challenge, "known@example.com")
-        user = store.users.find_one({"email": "known@example.com"})
-        user["password_hash"] = _password_hasher().hash("correct-password")
-        store.users.replace_one({"_id": user["_id"]}, user)
-        wrong = client.post("/api/auth/login", headers=ORIGIN, json={"email": "known@example.com", "password": "incorrect"})
-        unknown = client.post("/api/auth/login", headers=ORIGIN, json={"email": "missing@example.com", "password": "incorrect"})
-        assert wrong.status_code == unknown.status_code == 401
-        assert wrong.json() == unknown.json() == {"code": "invalid_credentials", "message": "Email or password is incorrect."}
-
-
-def test_login_code_and_secure_cookie_flag(monkeypatch):
-    app, _store, _settings_value = _app(monkeypatch, cookie_secure=True)
-    with TestClient(app) as client:
-        challenge = _signup(client, "secure@example.com")
-        assert _verify(client, challenge, "secure@example.com").status_code == 200
-        login = client.post(
-            "/api/auth/login", headers=ORIGIN,
-            json={"email": "secure@example.com", "password": "a-long-test-password"},
-        )
-        assert login.status_code == 202
-        verified = _verify(client, login.json()["challenge_id"], "secure@example.com")
-        assert verified.status_code == 200
-        cookie = verified.headers["set-cookie"]
-        assert "HttpOnly" in cookie and "SameSite=lax" in cookie and "Secure" in cookie
-
-
-def test_otp_expiry_and_attempt_limit(monkeypatch):
-    app, store, _settings_value = _app(monkeypatch)
-    with TestClient(app) as client:
-        expired_id = _signup(client, "expired@example.com")
-        store.otp_challenges.update_one({"challenge_id": expired_id}, {"$set": {"expires_at": datetime.now(UTC) - timedelta(seconds=1)}})
-        expired = client.post("/api/auth/verify", headers=ORIGIN, json={"challenge_id": expired_id, "code": _codes["expired@example.com"]})
-        assert expired.status_code == 400
-
-        challenge = _signup(client, "limited@example.com")
-        for _ in range(5):
-            response = client.post("/api/auth/verify", headers=ORIGIN, json={"challenge_id": challenge, "code": "000000"})
-            assert response.status_code == 400
-        from scoutline import auth
-        auth._attempts["email:limited@example.com"].clear()
-        correct_after_limit = client.post("/api/auth/verify", headers=ORIGIN, json={"challenge_id": challenge, "code": _codes["limited@example.com"]})
-        assert correct_after_limit.status_code == 400
-        assert store.otp_challenges.find_one({"challenge_id": challenge})["attempts"] == 5
-
-
-def test_resend_cooldown_and_csrf_origin(monkeypatch):
     app, _store, _settings_value = _app(monkeypatch)
     with TestClient(app) as client:
-        challenge = _signup(client, "resend@example.com")
-        blocked = client.post("/api/auth/resend", headers=ORIGIN, json={"challenge_id": challenge})
-        assert blocked.status_code == 429
+        assert _signup(client, "known@example.com").status_code == 201
+        wrong = _login(client, "known@example.com", "incorrect-password")
+        unknown = _login(client, "missing@example.com", "incorrect-password")
+        assert wrong.status_code == unknown.status_code == 401
+        assert wrong.json() == unknown.json() == {
+            "code": "invalid_credentials", "message": "Email or password is wrong",
+        }
+        success = _login(client, "known@example.com", "a-long-test-password")
+        assert success.status_code == 200
+        assert success.json()["user"]["email"] == "known@example.com"
+        assert "HttpOnly" in success.headers["set-cookie"]
+
+
+def test_login_failure_lockout_is_per_ip_and_email(monkeypatch):
+    app, _store, _settings_value = _app(monkeypatch)
+    with TestClient(app) as client:
+        assert _signup(client, "lockout@example.com").status_code == 201
+        for _ in range(4):
+            response = _login(client, "lockout@example.com", "wrong-password")
+            assert response.status_code == 401
+        locked = _login(client, "lockout@example.com", "wrong-password")
+        assert locked.status_code == 429
+        assert locked.json()["code"] == "login_rate_limited"
+        assert int(locked.headers["retry-after"]) > 0
+        assert _login(client, "another@example.com", "wrong-password").status_code == 429
+
+
+def test_signup_limit_is_per_ip_per_day(monkeypatch):
+    app, _store, _settings_value = _app(monkeypatch, signups_per_ip_per_day=2)
+    with TestClient(app) as client:
+        assert _signup(client, "first@example.com").status_code == 201
+        assert _signup(client, "second@example.com").status_code == 201
+        limited = _signup(client, "third@example.com")
+        assert limited.status_code == 429
+        assert limited.json()["code"] == "signup_rate_limited"
+        assert int(limited.headers["retry-after"]) > 0
+
+
+def test_session_cookie_secure_flag_and_logout(monkeypatch):
+    app, store, _settings_value = _app(monkeypatch, cookie_secure=True)
+    with TestClient(app, base_url="https://testserver") as client:
+        created = _signup(client, "secure@example.com")
+        assert created.status_code == 201
+        cookie = created.headers["set-cookie"]
+        assert "HttpOnly" in cookie and "SameSite=lax" in cookie and "Secure" in cookie
+        assert client.get("/api/auth/me").json()["user"]["email"] == "secure@example.com"
+        result = client.post("/api/auth/logout", headers=ORIGIN, json={})
+        assert result.status_code == 200
+        assert result.json() == {"ok": True}
+        assert client.get("/api/auth/me").json()["user"] is None
+        assert store.sessions.count_documents({}) == 0
+
+
+def test_csrf_origin_and_content_type(monkeypatch):
+    app, _store, _settings_value = _app(monkeypatch)
+    with TestClient(app) as client:
         wrong_origin = client.post(
             "/api/auth/signup", headers={"Origin": "https://evil.example"},
             json={"email": "csrf@example.com", "password": "a-long-test-password"},
         )
         absent_origin = client.post("/api/auth/guest", json={})
-        assert wrong_origin.status_code == absent_origin.status_code == 403
-
-
-def test_resend_limit(monkeypatch):
-    app, store, _settings_value = _app(monkeypatch)
-    with TestClient(app) as client:
-        challenge = _signup(client, "resend-limit@example.com")
-        for _ in range(3):
-            store.otp_challenges.update_one(
-                {"challenge_id": challenge},
-                {"$set": {"last_sent_at": datetime.now(UTC) - timedelta(seconds=31)}},
-            )
-            response = client.post("/api/auth/resend", headers=ORIGIN, json={"challenge_id": challenge})
-            assert response.status_code == 200
-        store.otp_challenges.update_one(
-            {"challenge_id": challenge},
-            {"$set": {"last_sent_at": datetime.now(UTC) - timedelta(seconds=31)}},
+        wrong_type = client.post(
+            "/api/auth/signup", headers={"Origin": "http://testserver", "Content-Type": "text/plain"},
+            content='{"email":"csrf@example.com","password":"a-long-test-password"}',
         )
-        limited = client.post("/api/auth/resend", headers=ORIGIN, json={"challenge_id": challenge})
-        assert limited.status_code == 429
-        assert limited.json()["code"] == "resend_limit"
+        assert wrong_origin.status_code == absent_origin.status_code == wrong_type.status_code == 403
 
 
 def test_guest_session_quota_and_owner_isolation(monkeypatch):
@@ -197,8 +182,8 @@ def test_guest_session_quota_and_owner_isolation(monkeypatch):
         store.sessions.insert_one({"token_hash": "a" * 64, "owner_id": owner_a, "owner_type": "guest", "expires_at": datetime.now(UTC) + timedelta(days=1)})
         store.sessions.insert_one({"token_hash": "b" * 64, "owner_id": owner_b, "owner_type": "guest", "expires_at": datetime.now(UTC) + timedelta(days=1)})
         store.runs_index.insert_one({"thread_id": "owned-by-a", "owner_id": owner_a, "owner_type": "guest", "created_at": datetime.now(UTC), "status": "running"})
-        client.cookies.set("scoutline_session", "a-token")
         from scoutline.auth import _digest_token
+        client.cookies.set("scoutline_session", "a-token")
         store.sessions.update_one({"owner_id": owner_a}, {"$set": {"token_hash": _digest_token("a-token")}})
         assert client.get("/api/runs/owned-by-a").status_code == 200
         client.cookies.set("scoutline_session", "b-token")
@@ -236,8 +221,8 @@ def test_run_kill_switch_and_production_guard(monkeypatch):
         validate_auth_settings(_settings("required", environment="production", session_secret="", mongodb_uri=""))
     with pytest.raises(RuntimeError, match="SESSION_SECRET"):
         validate_auth_settings(_settings("required", environment="production", session_secret="short"))
-    with pytest.raises(RuntimeError, match="EMAIL_BACKEND=console"):
-        validate_auth_settings(_settings("required", environment="production", cookie_secure=True))
+    with pytest.raises(RuntimeError, match="COOKIE_SECURE"):
+        validate_auth_settings(_settings("required", environment="production", cookie_secure=False))
 
 
 def test_auth_off_does_not_import_mongo(monkeypatch):
@@ -286,15 +271,12 @@ def test_mongodb_checkpoint_survives_graph_recreation(monkeypatch):
 
     mongodb = pytest.importorskip("langgraph.checkpoint.mongodb")
     MongoDBSaver = mongodb.MongoDBSaver
-    # PyMongo 4.18 adds sort= to UpdateOne's internal bulk call; mongomock 4.3
-    # does not use that option and has not added the keyword yet.
     add_update = BulkOperationBuilder.add_update
 
     def mongomock_update(self, *args, sort=None, **kwargs):
         return add_update(self, *args, **kwargs)
 
     monkeypatch.setattr(BulkOperationBuilder, "add_update", mongomock_update)
-
     client = mongomock.MongoClient()
     monkeypatch.setattr(db, "get_mongo_client", lambda _uri: client)
     settings = _settings("off", checkpoint_backend="mongo")
@@ -311,7 +293,6 @@ def test_mongodb_checkpoint_survives_graph_recreation(monkeypatch):
     config = {"configurable": {"thread_id": "pause-restart-test"}}
     first.invoke({}, config)
     assert first.get_state(config).next == ("pause",)
-
     restarted = builder.compile(checkpointer=MongoDBSaver(client, db_name=settings.mongodb_db))
     assert restarted.get_state(config).next == ("pause",)
     result = restarted.invoke(Command(resume="confirmed"), config)

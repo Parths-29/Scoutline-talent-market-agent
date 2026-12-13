@@ -1,15 +1,15 @@
 # Optional accounts API
 
-Authentication is disabled by default. Set AUTH_MODE=guest to allow email
-accounts plus guest sessions, or AUTH_MODE=required to require verified user
-accounts. Requests that change state must be JSON and include an Origin whose
-host (including a non-default port) matches the request Host.
+Authentication is disabled by default. Set `AUTH_MODE=guest` to allow
+email-and-password accounts plus guest sessions, or `AUTH_MODE=required` to
+require an account. Email addresses are not verified. State-changing browser
+requests must use JSON and include an `Origin` whose host matches `Host`.
 
-The examples use http://localhost:8000. The browser keeps the opaque session
-token in an HttpOnly, SameSite=Lax, path / cookie. Secure follows
-COOKIE_SECURE; use true behind HTTPS. The API never returns the raw token.
+The browser keeps an opaque session token in an HttpOnly, SameSite=Lax,
+path `/` cookie. `Secure` follows `COOKIE_SECURE`; enable it behind HTTPS. The
+server stores only a SHA-256 digest of the token and never returns the token.
 
-## Sign up and verify
+## Sign up
 
 ~~~http
 POST /api/auth/signup
@@ -19,109 +19,81 @@ Origin: http://localhost:8000
 {"email":"person@example.com","password":"long-enough-password"}
 ~~~
 
-Response (202 Accepted):
+Response (201 Created; also sets the session cookie):
 
 ~~~json
-{"challenge_id":"opaque-challenge-id"}
+{"user":{"id":"mongo-user-id","email":"person@example.com"}}
 ~~~
 
-The email address is normalized to lowercase. Password length is 8–128
-characters. A six-digit code expires after OTP_TTL_MINUTES (10 by default),
-can be tried OTP_MAX_ATTEMPTS times (5 by default), and can be resent up to
-three times with a 30-second cooldown.
+Emails are trimmed, validated, and normalized to lowercase. Passwords must be
+8–128 characters. An existing email returns 409 with
+`{"code":"email_already_registered","message":"An account with this email already exists. Sign in instead."}`.
+Signup is limited by `SIGNUPS_PER_IP_PER_DAY` (default 5); a 429 includes
+`Retry-After`.
 
-~~~http
-POST /api/auth/verify
-Content-Type: application/json
-Origin: http://localhost:8000
+## Sign in, guest, current session, and logout
 
-{"challenge_id":"opaque-challenge-id","code":"123456"}
-~~~
-
-Response (200 OK; also sets the session cookie):
+`POST /api/auth/login` accepts the same email and password fields. Success
+returns `{"user":{"id":"mongo-user-id","email":"person@example.com"}}`
+and sets the session cookie. Unknown email and wrong password return the same
+401 response, after an Argon2id check in either case:
 
 ~~~json
-{"user":{"id":"mongo-user-id","email":"person@example.com","verified":true}}
+{"code":"invalid_credentials","message":"Email or password is wrong"}
 ~~~
 
-Signup marks the account verified only after a valid code. Resending uses
-POST /api/auth/resend with {"challenge_id":"opaque-challenge-id"} and returns
-{"sent":"true"}. Codes are stored only as HMAC digests bound to the session
-secret, challenge, purpose, and email.
+Five login failures from one IP or for one normalized email within 15 minutes
+cause a short lockout. The 429 response includes `Retry-After`.
 
-## Sign in, guest, and current session
-
-POST /api/auth/login accepts the same email and password fields and returns a
-challenge ID. A valid code sent for the login challenge establishes the same
-kind of session as signup verification. Unknown email and incorrect password
-return the same 401 response:
-
-~~~json
-{"code":"invalid_credentials","message":"Email or password is incorrect."}
-~~~
-
-POST /api/auth/guest accepts {} and creates a guest cookie only in
-AUTH_MODE=guest:
+`POST /api/auth/guest` accepts `{}` and creates a guest cookie only in
+`AUTH_MODE=guest`:
 
 ~~~json
 {"user":null,"guest_id":"opaque-guest-id"}
 ~~~
 
-GET /api/auth/me returns the current user or null, the configured mode, and
-quota information:
+`GET /api/auth/me` returns the current user (or null), mode, and quota:
 
 ~~~json
-{"user":{"id":"mongo-user-id","email":"person@example.com","verified":true},"mode":"required","quota":{"used":1,"limit":10,"resets_at":"2026-12-13T00:00:00+00:00"}}
+{"user":{"id":"mongo-user-id","email":"person@example.com"},"mode":"required","quota":{"used":1,"limit":10,"resets_at":"2026-12-13T00:00:00+00:00"}}
 ~~~
 
-POST /api/auth/logout accepts {} and deletes the current server-side session.
-It also expires the browser cookie.
+`POST /api/auth/logout` accepts `{}`, deletes the server-side session, and
+expires the browser cookie.
 
-## Run history and protected run routes
+## Run history and protected routes
 
-GET /api/me/runs returns up to the current owner's 20 most recent indexed runs:
+`GET /api/me/runs` returns up to the current owner's 20 most recent runs:
 
 ~~~json
 {"runs":[{"thread_id":"run-id","request":"Data Analyst, Bangalore","created_at":"2026-12-12T12:00:00Z","status":"done","role":"Data Analyst","location":"Bengaluru","outlook":"Competitive","confidence_tags":["Low","Medium"],"relevant_postings_count":42,"summary":"..."}]}
 ~~~
 
-When accounts are enabled, starting a live run requires a user session (or a
-guest session in guest mode). Run status, resume, retry, evidence, and both
-download routes are private to the owner. A different owner receives 404 so
-the API does not reveal whether another owner's run exists.
+When accounts are enabled, starting a live run requires a valid user session
+(or guest session in guest mode). Status, resume, retry, evidence, downloads,
+and history are private to the owner. A different owner receives 404 so the
+API does not reveal whether another owner's run exists.
 
-POST /api/runs reserves one daily quota unit before starting. Defaults are two
-runs per guest per UTC day, ten per verified user, and sixty across the
-service. Quota exhaustion returns:
-
-~~~json
-{"code":"quota_exceeded","limit":10,"resets_at":"2026-12-13T00:00:00+00:00","message":"The daily research-run limit has been reached. Try again after the UTC reset."}
-~~~
-
-Set RUNS_ENABLED=false to disable new run starts; the API responds with 503
-and a runs_disabled code. Existing run inspection and resume remain available.
+`POST /api/runs` reserves daily quota atomically. Defaults are two runs per
+guest per UTC day, ten per user, and sixty across the service. Quota exhaustion
+returns 429 with a `quota_exceeded` code, limit, reset time, and explanation.
+`RUNS_ENABLED=false` disables new run starts with 503; existing runs remain
+inspectable and resumable.
 
 ## Error codes
 
 | Status | Code | Meaning |
 | --- | --- | --- |
-| 401 | auth_required | No valid session, or a guest tried to use required-user mode |
+| 401 | auth_required | No valid session, or a guest used required-user mode |
 | 401 | invalid_credentials | Email/password pair is invalid |
 | 403 | csrf_rejected | JSON content type or same-host Origin is missing/invalid |
-| 409 | email_already_registered | The email is already verified; sign in instead |
+| 409 | email_already_registered | The email already has an account |
+| 429 | signup_rate_limited | Per-IP daily signup limit reached |
+| 429 | login_rate_limited | Login-failure lockout is active |
+| 429 | auth_rate_limited | General auth endpoint rate limit reached |
 | 429 | quota_exceeded | Owner or global daily run limit reached |
-| 429 | auth_rate_limited | Authentication endpoint rate limit reached |
-| 429 | resend_cooldown / resend_limit | Code resend is too soon or exhausted |
-| 502 | email_delivery_failed | The configured email backend did not accept the message |
 | 503 | runs_disabled | The operator disabled new runs |
 | 404 | — | Run/evidence is missing or belongs to another owner |
 
-Signup deliberately returns 409 for an already verified address. This supports
-a clear user-facing error but reveals that the address has an account; use
-generic signup messaging if hiding account existence is a stronger product
-requirement. Login does not have this trade-off and uses a dummy Argon2id hash
-for unknown email addresses.
-
-Auth endpoints are rate limited in-process by both IP and normalized email.
-For multi-worker deployments, place a shared rate limiter at the edge before
-scaling horizontally.
+Auth request and login-failure counters are in-process. For multi-worker
+deployments, use a shared rate limiter at the edge before scaling horizontally.

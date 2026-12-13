@@ -435,7 +435,7 @@ def create_app(
     @api.exception_handler(HTTPException)
     async def http_error(_request: Request, exc: HTTPException):
         content = exc.detail if isinstance(exc.detail, dict) else {"detail": exc.detail}
-        return JSONResponse(status_code=exc.status_code, content=content)
+        return JSONResponse(status_code=exc.status_code, content=content, headers=exc.headers)
 
     @api.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
@@ -584,6 +584,11 @@ def create_app(
             raise HTTPException(status_code=404, detail="Saved replay mode is disabled. Set DEMO_REPLAY=true to enable it.")
         thread_id = f"replay-{uuid.uuid4()}"
         _replay_runs[thread_id] = {"phase": "clarification", "owner_id": owner.owner_id if owner else None, "owner_type": owner.owner_type if owner else None}
+        if owner is not None:
+            api.state.auth_store.runs_index.insert_one({
+                "thread_id": thread_id, "owner_id": owner.owner_id, "owner_type": owner.owner_type,
+                "request": "Saved replay", "created_at": datetime.now(UTC), "status": "paused",
+            })
         return {"thread_id": thread_id, "status": "paused", "replay": True,
             "interrupt": {"type": "clarification", "questions": ["This is a saved demo. Press Continue to view the sample search plan."]}}
 
@@ -605,6 +610,10 @@ def create_app(
         if thread_id in _replay_runs:
             run = _replay_runs[thread_id]
             run["phase"] = "plan_approval" if run["phase"] == "clarification" else "done"
+            if run["phase"] == "done" and run.get("owner_id"):
+                api.state.auth_store.runs_index.update_one(
+                    {"thread_id": thread_id, "owner_id": run["owner_id"]}, {"$set": {"status": "done"}},
+                )
             return {"thread_id": thread_id, "status": "paused" if run["phase"] == "plan_approval" else "done", "replay": True}
         lock = _resume_locks[thread_id]
         if not lock.acquire(blocking=False):

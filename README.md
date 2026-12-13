@@ -159,30 +159,22 @@ langchain-mongodb==0.8.0 to preserve the project's Pydantic 2.12 pin.
 | AUTH_MODE | off | off, guest (accounts and guests), or required (accounts only) |
 | ENV | development | development or production; production rejects unsafe auth configuration |
 | MONGODB_URI | empty | MongoDB Atlas or local connection URI; needed only for selected Mongo features |
-| MONGODB_DB | scoutline | Database for accounts, sessions, OTPs, usage, runs, and checkpoints |
+| MONGODB_DB | scoutline | Database for accounts, sessions, usage, runs, and checkpoints |
 | CHECKPOINT_BACKEND | sqlite | sqlite or optional mongo LangGraph saver |
-| SESSION_SECRET | empty | At least 32 bytes when auth is enabled; random secret used for OTP HMAC digests |
+| SESSION_SECRET | empty | Random secret of at least 32 bytes when auth is enabled |
 | SESSION_TTL_DAYS | 14 | Session lifetime |
 | COOKIE_SECURE | false | Add the Secure cookie attribute; set true for production HTTPS |
-| EMAIL_BACKEND | console | console (development only), brevo, resend, or smtp |
-| EMAIL_FROM | empty | Verified sender for a real email provider |
-| BREVO_API_KEY / RESEND_API_KEY | empty | Provider credential for the selected HTTP email backend |
-| SMTP_HOST, SMTP_PORT | empty / 587 | SMTP server and port |
-| SMTP_USERNAME, SMTP_PASSWORD | empty | Optional SMTP authentication |
-| SMTP_STARTTLS | true | Upgrade SMTP to TLS before authentication/sending |
-| OTP_TTL_MINUTES | 10 | One-time code expiry |
-| OTP_MAX_ATTEMPTS | 5 | Maximum verification attempts per code |
+| SIGNUPS_PER_IP_PER_DAY | 5 | Maximum new accounts from one IP address per UTC day |
 | GUEST_RUNS_PER_DAY | 2 | Guest run limit, reset at UTC midnight |
-| USER_RUNS_PER_DAY | 10 | Verified-user run limit, reset at UTC midnight |
+| USER_RUNS_PER_DAY | 10 | User run limit, reset at UTC midnight |
 | GLOBAL_RUNS_PER_DAY | 60 | Service-wide daily run limit |
 | RUNS_ENABLED | true | Kill switch; false makes new POST /api/runs requests return 503 |
 
-POST /api/auth/signup and /login send a one-time code. In development,
-EMAIL_BACKEND=console writes only the code to the server log; it is refused
-when ENV=production and auth is enabled. Brevo and Resend use their HTTPS
-transactional email APIs. SMTP uses STARTTLS by default. See
-[docs/auth_api.md](docs/auth_api.md) for request/response examples, CSRF rules,
-error codes, quota behavior, and the verified-address enumeration trade-off.
+Signup and login use an email and password and immediately create a
+database-backed session. Email addresses are not verified; signup and login
+limits mitigate abuse. See [docs/auth_api.md](docs/auth_api.md) for
+request/response examples, CSRF rules, error codes, and quota behavior, and
+[docs/SECURITY_NOTES.md](docs/SECURITY_NOTES.md) for the account trade-offs.
 
 ### Atlas setup
 
@@ -217,27 +209,19 @@ strong session secret in PowerShell without echoing it:
 $env:SESSION_SECRET = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
 $env:AUTH_MODE = "guest"
 $env:ENV = "development"
-$env:EMAIL_BACKEND = "console"
 uvicorn scoutline.app:app --reload
 ~~~
 
 For persistent graph pauses across restarts, also set
 CHECKPOINT_BACKEND=mongo and install .[auth,mongo-checkpointer]. The default
 SQLite path remains useful for reviewers who do not configure MongoDB. The
-interactive python scripts/auth_smoke.py check reads local .env, prompts for
-a test email/password and the console code, runs a real search, and checks that
-it appears in the owner's history. It contacts the configured model and job
-providers and writes account/run/checkpoint data to the configured database;
-run it only when you intend to create that live data.
+The interactive `python scripts/auth_smoke.py` check reads local `.env`, prompts for a disposable test email/password, validates signup, login, guest, history, quota and ownership behavior against MongoDB, and creates a saved replay without calling model or job providers. It deletes the test account, session, replay index, and usage data when it exits.
 
 ### Production checklist
 
 - Set ENV=production, AUTH_MODE=required (or deliberately guest), and a
   generated SESSION_SECRET of at least 32 bytes.
 - Set COOKIE_SECURE=true behind HTTPS.
-- Select EMAIL_BACKEND=brevo, resend, or smtp, configure EMAIL_FROM, and store
-  provider credentials in deployment secrets. Production refuses console
-  email.
 - Configure MONGODB_URI and MONGODB_DB, use a least-privilege database user,
   and restrict Atlas network access to deployment outbound ranges where
   possible.
@@ -245,7 +229,7 @@ run it only when you intend to create that live data.
   configured; use mongo to retain paused graph state across redeploys.
 - Set conservative guest, user, and global quotas; monitor the daily Gemini
   budget and keep RUNS_ENABLED available as an operator kill switch.
-- Test sign-up, expiry, resend limits, ownership isolation, and a paused-run
+- Test sign-up, login lockout, ownership isolation, and a paused-run
   restart/resume in the target deployment before public launch.
 
 ## Workflow and data handling
