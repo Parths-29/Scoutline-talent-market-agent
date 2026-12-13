@@ -17,7 +17,7 @@ COPY pyproject.toml README.md ./
 COPY src/ ./src/
 RUN python -m pip install --no-cache-dir ".[auth,mongo-checkpointer]"
 
-COPY --from=frontend-build /frontend/dist/ ./frontend/dist/
+COPY --from=frontend-build /frontend/dist/ /usr/local/lib/python3.11/frontend/dist/
 RUN mkdir -p /app/data
 
 EXPOSE 8000
