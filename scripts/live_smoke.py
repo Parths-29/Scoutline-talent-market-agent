@@ -19,10 +19,13 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+from dotenv import load_dotenv
+
 # Allow direct execution from a source checkout without requiring an editable install.
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
+load_dotenv(ROOT / ".env", override=False)
 
 from scoutline.analytics.dedupe import deduplicate_postings
 from scoutline.analytics.relevance import filter_relevant
@@ -41,7 +44,7 @@ CLARIFICATION_ANSWER = "Software engineer, Austin area, USD, mid-level"
 
 def _safe_snapshot(thread_id: str) -> dict[str, Any]:
     """Read persisted state using the same configured SQLite checkpoint DB."""
-    settings = load_settings()
+    settings = load_settings(env_file=ROOT / ".env")
     graph = build_graph(settings=settings)
     snapshot = graph.get_state({"configurable": {"thread_id": thread_id}})
     return {**snapshot.values, "__next__": list(snapshot.next)}
@@ -49,7 +52,7 @@ def _safe_snapshot(thread_id: str) -> dict[str, Any]:
 
 def _redact_secrets(text: str) -> str:
     """Remove configured credentials from any provider error or transcript."""
-    settings = load_settings()
+    settings = load_settings(env_file=ROOT / ".env")
     for secret in (settings.gemini_api_key, settings.adzuna_app_id, settings.adzuna_app_key, settings.jooble_api_key):
         if secret:
             text = text.replace(secret, "[REDACTED]")
@@ -199,7 +202,7 @@ def _analyze_run(name: str, request: str) -> Path:
                 "output": sum(int(row.get("output_tokens", 0)) for row in telemetry),
                 "total": sum(int(row.get("total_tokens", 0)) for row in telemetry),
             },
-            "fallback_nodes": list(dict.fromkeys(row.get("node") for row in telemetry if row.get("model") == load_settings().gemini_fallback_model and load_settings().gemini_fallback_model)),
+            "fallback_nodes": list(dict.fromkeys(row.get("node") for row in telemetry if row.get("model") == load_settings(env_file=ROOT / ".env").gemini_fallback_model and load_settings(env_file=ROOT / ".env").gemini_fallback_model)),
             "adzuna_calls": state.get("adzuna_calls", 0),
             "source_api_calls": state.get("source_api_calls", 0),
             "telemetry": telemetry,
@@ -321,7 +324,7 @@ def _analyze_run(name: str, request: str) -> Path:
 
 def main() -> None:
     """Run both small live requests and emit their artifact directories."""
-    if not load_settings().gemini_api_key or not load_settings().adzuna_app_key:
+    if not load_settings(env_file=ROOT / ".env").gemini_api_key or not load_settings(env_file=ROOT / ".env").adzuna_app_key:
         raise SystemExit("GEMINI_API_KEY and ADZUNA_APP_KEY must be configured in .env.")
     _analyze_run("data_analyst_bangalore", "Data Analyst, Bangalore")
     _analyze_run("engineer_texas", "Engineer, Texas")

@@ -126,6 +126,8 @@ export function useRun(mockEnabled: boolean) {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(run));
     if (run.threadId) {
       window.history.replaceState({}, "", `${window.location.pathname}${window.location.search}#thread=${encodeURIComponent(run.threadId)}`);
+    } else if (window.location.hash === "#auth" || window.location.hash === "#fonts") {
+      window.history.replaceState({}, "", `${window.location.pathname}${window.location.search}${window.location.hash}`);
     } else {
       window.history.replaceState({}, "", `${window.location.pathname}${window.location.search}`);
     }
@@ -200,7 +202,7 @@ export function useRun(mockEnabled: boolean) {
     return () => timers.forEach(window.clearTimeout);
   }, [run.stage, run.phase, run.searchProgress, run.useEngineerMock, run.request, run.liveMode, run.threadId]);
 
-  const start = useCallback((request: string) => {
+  const start = useCallback(async (request: string): Promise<void> => {
     if (!mockEnabled) {
       const input = parseStartRequest(request);
       setRun({
@@ -223,16 +225,18 @@ export function useRun(mockEnabled: boolean) {
         useEngineerMock: false,
         liveMode: true,
       });
-      void startApiRun(input).then((response) => {
+      try {
+        const response = await startApiRun(input);
         setRun((current) => mapRunResponse(current, response));
-      }).catch((error: unknown) => {
+      } catch (error: unknown) {
         setRun((current) => ({
           ...current,
           stage: "error",
           error: error instanceof Error ? error.message : "Could not start the research run.",
           retryable: false,
         }));
-      });
+        throw error;
+      }
       return;
     }
     const engineer = /engineer|texas/i.test(request);

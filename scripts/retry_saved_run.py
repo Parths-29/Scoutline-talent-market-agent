@@ -8,8 +8,12 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
+load_dotenv(ROOT / ".env", override=False)
 
 from scoutline.config import load_settings
 from scoutline.graph import build_graph
@@ -21,7 +25,7 @@ def main() -> int:
     parser.add_argument("thread_id", help="Existing checkpoint thread ID")
     parser.add_argument("--output-root", type=Path, default=Path("data/live_runs"))
     args = parser.parse_args()
-    settings = load_settings()
+    settings = load_settings(env_file=ROOT / ".env")
     graph = build_graph(settings=settings)
     config = {"configurable": {"thread_id": args.thread_id}, "max_concurrency": settings.max_parallel_batches}
     before = graph.get_state(config)

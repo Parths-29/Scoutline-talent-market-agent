@@ -30,6 +30,19 @@ class Settings:
     llm_max_rpm: int
     max_parallel_batches: int
     llm_skill_extraction: str
+    auth_mode: str
+    environment: str
+    mongodb_uri: str
+    mongodb_db: str
+    checkpoint_backend: str
+    session_secret: str
+    session_ttl_days: int
+    cookie_secure: bool
+    signups_per_ip_per_day: int
+    guest_runs_per_day: int
+    user_runs_per_day: int
+    global_runs_per_day: int
+    runs_enabled: bool
 
 
 def _positive_int(name: str, default: int, *, allow_zero: bool = False) -> int:
@@ -44,6 +57,25 @@ def _positive_int(name: str, default: int, *, allow_zero: bool = False) -> int:
     if value < (0 if allow_zero else 1):
         raise ValueError(f"{name} must be {'zero or greater' if allow_zero else 'positive'}")
     return value
+
+
+def _choice(name: str, default: str, choices: set[str]) -> str:
+    value = os.getenv(name, default).strip().lower()
+    if value not in choices:
+        raise ValueError(f"{name} must be one of: {', '.join(sorted(choices))}")
+    return value
+
+
+def _bool(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    value = raw.strip().lower()
+    if value in {"1", "true", "yes", "on"}:
+        return True
+    if value in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(f"{name} must be true or false")
 
 
 def load_settings(env_file: str | Path | None = ".env") -> Settings:
@@ -70,4 +102,17 @@ def load_settings(env_file: str | Path | None = ".env") -> Settings:
         llm_max_rpm=_positive_int("LLM_MAX_RPM", 15),
         max_parallel_batches=_positive_int("MAX_PARALLEL_BATCHES", 2),
         llm_skill_extraction=os.getenv("LLM_SKILL_EXTRACTION", "auto").strip().lower(),
+        auth_mode=_choice("AUTH_MODE", "off", {"off", "guest", "required"}),
+        environment=_choice("ENV", "development", {"development", "production"}),
+        mongodb_uri=os.getenv("MONGODB_URI", "").strip(),
+        mongodb_db=os.getenv("MONGODB_DB", "scoutline").strip() or "scoutline",
+        checkpoint_backend=_choice("CHECKPOINT_BACKEND", "sqlite", {"sqlite", "mongo"}),
+        session_secret=os.getenv("SESSION_SECRET", ""),
+        session_ttl_days=_positive_int("SESSION_TTL_DAYS", 14),
+        cookie_secure=_bool("COOKIE_SECURE", False),
+        signups_per_ip_per_day=_positive_int("SIGNUPS_PER_IP_PER_DAY", 5),
+        guest_runs_per_day=_positive_int("GUEST_RUNS_PER_DAY", 2),
+        user_runs_per_day=_positive_int("USER_RUNS_PER_DAY", 10),
+        global_runs_per_day=_positive_int("GLOBAL_RUNS_PER_DAY", 60),
+        runs_enabled=_bool("RUNS_ENABLED", True),
     )

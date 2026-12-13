@@ -33,7 +33,7 @@ export interface MarketBrief {
   };
   hiring_outlook: { rating: OutlookRating; reason: string };
   run_notes: RunNotes;
-  llm_unavailable?: boolean;
+  llm_unavailable: boolean;
   generated_at: string;
 }
 
@@ -49,14 +49,14 @@ export interface RunNotes {
   plan_edited_by_user: boolean;
   llm_model_used: string;
   fallback_used: boolean;
-  adzuna_calls?: number;
-  source_api_calls?: number;
-  fallback_nodes?: string[];
-  input_tokens?: number;
-  output_tokens?: number;
-  total_tokens?: number;
-  llm_unavailable?: boolean;
-  deterministic_fallbacks?: string[];
+  adzuna_calls: number;
+  source_api_calls: number;
+  fallback_nodes: string[];
+  input_tokens: number;
+  output_tokens: number;
+  total_tokens: number;
+  llm_unavailable: boolean;
+  deterministic_fallbacks: string[];
 }
 
 export interface SkillStat {
@@ -137,26 +137,21 @@ export interface ApiProgressItem {
   detail?: string;
 }
 
-export type ApiSearchPlan = Pick<SearchPlan, "title_variants" | "location" | "country_code"> &
-  Partial<Omit<SearchPlan, "title_variants" | "location" | "country_code">>;
+export type ApiSearchPlan = SearchPlan;
 
 export interface ApiEvidencePosting {
   uid: string;
   title: string;
   company: string;
-  location?: string;
-  location_display?: string;
-  url?: string;
-  redirect_url?: string;
-  snippet?: string;
-  description_snippet?: string;
-  posted?: string | null;
-  created?: string | null;
-  salary_text?: string | null;
+  location: string;
+  url: string;
+  snippet: string;
+  posted: string | null;
+  salary_text: string | null;
 }
 
 export interface ApiRunResponse {
-  thread_id?: string;
+  thread_id: string;
   status: "running" | "paused" | "done" | "error";
   progress?: ApiProgressItem[];
   interrupt?:
@@ -167,8 +162,6 @@ export interface ApiRunResponse {
   evidence?: Record<string, ApiEvidencePosting>;
   markdown?: string;
   replay?: boolean;
-  download_json_url?: string;
-  download_markdown_url?: string;
   error?: string;
   message?: string;
   retryable?: boolean;
@@ -206,16 +199,7 @@ export interface NormalizedBriefPayload {
   download_markdown_url?: string;
 }
 
-export type BriefPayload = NormalizedBriefPayload | {
-  market_brief: MarketBrief;
-  market_stats: MarketStats;
-  evidence?: Record<string, EvidencePosting>;
-  thread_id?: string;
-  markdown?: string;
-  replay?: boolean;
-  download_json_url?: string;
-  download_markdown_url?: string;
-};
+export type BriefPayload = NormalizedBriefPayload;
 
 export interface RunSnapshot {
   stage: RunStage;

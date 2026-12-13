@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
+import sys
 import tempfile
+from pathlib import Path
 from time import perf_counter
 
+from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+load_dotenv(ROOT / ".env", override=False)
 
 from scoutline.config import load_settings
 from scoutline.llm import get_llm
@@ -13,7 +20,7 @@ from scoutline.tools.jobs_api import AdzunaAdapter
 
 
 def main() -> int:
-    settings = load_settings()
+    settings = load_settings(env_file=ROOT / ".env")
     checks: list[tuple[str, bool, str]] = []
     checks.append(("Gemini primary key", bool(settings.gemini_api_key), "Configured" if settings.gemini_api_key else "Set GEMINI_API_KEY locally."))
     checks.append(("Gemini fallback model", bool(settings.gemini_fallback_model), "Configured" if settings.gemini_fallback_model else "Set GEMINI_FALLBACK_MODEL."))

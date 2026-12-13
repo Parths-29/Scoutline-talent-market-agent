@@ -5,12 +5,18 @@ import uuid
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
 import scoutline.app as app_module
 from scoutline.app import _public_state
 from scoutline.schemas import RawJobPosting
 from tests.test_graph import _build_test_graph, _posting
+
+
+@pytest.fixture(autouse=True)
+def auth_disabled_for_legacy_api_tests(monkeypatch) -> None:
+    monkeypatch.setenv("AUTH_MODE", "off")
 
 
 def test_public_state_returns_summary_counts_without_raw_postings() -> None:
@@ -217,6 +223,10 @@ def test_replay_has_two_pauses_and_explicit_label(monkeypatch) -> None:
     assert done["status"] == "done"
     assert done["replay"] is True
     assert done["brief"]["role"] == "Data Analyst"
+    assert "market_stats" not in done
+    assert "demand" in done["stats"]
+    assert done["brief"]["llm_unavailable"] is False
+    assert all("posted" in item and "salary_text" in item for item in done["evidence"].values())
 
 
 def test_legacy_contract_used_by_current_copilot_ui(monkeypatch) -> None:

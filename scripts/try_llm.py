@@ -3,6 +3,14 @@
 from __future__ import annotations
 
 import json
+import sys
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+load_dotenv(ROOT / ".env", override=False)
 
 from scoutline.config import load_settings
 from scoutline.llm import structured_call
@@ -12,7 +20,7 @@ from scoutline.schemas import ClarityAssessment
 
 def main() -> None:
     """Call the configured primary model and print only assessments and telemetry."""
-    settings = load_settings()
+    settings = load_settings(env_file=ROOT / ".env")
     for request in ("Engineer, Texas", "Data Analyst, Bangalore"):
         outcome = structured_call(
             ClarityAssessment,

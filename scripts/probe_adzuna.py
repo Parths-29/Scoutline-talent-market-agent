@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import random
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,8 @@ import httpx
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+load_dotenv(ROOT / ".env", override=False)
 FIXTURES = ROOT / "tests" / "fixtures"
 API_ROOT = "https://api.adzuna.com/v1/api/jobs"
 
@@ -68,7 +71,6 @@ def fetch(client: httpx.Client, country: str, query: str, location: str, page_si
 
 
 def main() -> None:
-    load_dotenv(ROOT / ".env")
     if not os.getenv("ADZUNA_APP_ID") or not os.getenv("ADZUNA_APP_KEY"):
         raise SystemExit("ADZUNA_APP_ID and ADZUNA_APP_KEY must be set in the project .env file.")
 
