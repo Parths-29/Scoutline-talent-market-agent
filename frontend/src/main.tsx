@@ -12,11 +12,15 @@ import "@fontsource-variable/dm-sans/index.css";
 import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import App from "./App";
+import { AuthProvider } from "./auth/AuthProvider";
 import "./styles.css";
 import "./landing-v3.css";
+import "./auth.css";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <AuthProvider>
+      <App />
+    </AuthProvider>
   </React.StrictMode>,
 );

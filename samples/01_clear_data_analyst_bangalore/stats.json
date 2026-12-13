@@ -1,0 +1,2073 @@
+{
+  "market_stats": {
+    "demand": {
+      "total_relevant": 84,
+      "posted_last_7d": 29,
+      "posted_last_30d": 84,
+      "pct_last_30d": 100.0,
+      "top_employers": [
+        {
+          "name": "Eurofins GSC IT DC",
+          "count": 4,
+          "posting_ids": [
+            "adzuna:5969568911",
+            "adzuna:5988869393",
+            "adzuna:5988869388",
+            "adzuna:5988869391"
+          ]
+        },
+        {
+          "name": "Amazon",
+          "count": 3,
+          "posting_ids": [
+            "adzuna:5990725079",
+            "adzuna:5990725171",
+            "adzuna:5990725273"
+          ]
+        },
+        {
+          "name": "TE Connectivity",
+          "count": 3,
+          "posting_ids": [
+            "adzuna:5993036576",
+            "adzuna:5992088766",
+            "adzuna:5994272064"
+          ]
+        },
+        {
+          "name": "ADCI - Karnataka",
+          "count": 2,
+          "posting_ids": [
+            "adzuna:5986169743",
+            "adzuna:5979584405"
+          ]
+        },
+        {
+          "name": "BlackRock",
+          "count": 2,
+          "posting_ids": [
+            "adzuna:5996267978",
+            "adzuna:5999171090"
+          ]
+        }
+      ],
+      "agency_share_pct": 0.0,
+      "direct_employer_share_pct": 100.0,
+      "evidence_by_metric": {
+        "total_relevant": [
+          "adzuna:5983734064",
+          "adzuna:5969568911",
+          "adzuna:5989783492",
+          "adzuna:5987239980",
+          "adzuna:5972370915",
+          "adzuna:5982300432",
+          "adzuna:5964774530",
+          "adzuna:6000805227",
+          "adzuna:6002220974",
+          "adzuna:6001461608",
+          "adzuna:5972408749",
+          "adzuna:5979238099",
+          "adzuna:5995666089",
+          "adzuna:6000804540",
+          "adzuna:5996767200",
+          "adzuna:5987233012",
+          "adzuna:5988869393",
+          "adzuna:5996252513",
+          "adzuna:5997996462",
+          "adzuna:5991319463",
+          "adzuna:5986177203",
+          "adzuna:5970531286",
+          "adzuna:5994548741",
+          "adzuna:5973111570",
+          "adzuna:5990723811",
+          "adzuna:5987462482",
+          "adzuna:5964494066",
+          "adzuna:5983333533",
+          "adzuna:6000814523",
+          "adzuna:6000805333",
+          "adzuna:5975254354",
+          "adzuna:5964782207",
+          "adzuna:5988869388",
+          "adzuna:5993508417",
+          "adzuna:6001429083",
+          "adzuna:5967974292",
+          "adzuna:5996926719",
+          "adzuna:5993596793",
+          "adzuna:5972595057",
+          "adzuna:5970562569",
+          "adzuna:5987835937",
+          "adzuna:5986479610",
+          "adzuna:5989786317",
+          "adzuna:5993356835",
+          "adzuna:5996255177",
+          "adzuna:5988271203",
+          "adzuna:5984919007",
+          "adzuna:5985833675",
+          "adzuna:5965395340",
+          "adzuna:5993036576",
+          "adzuna:5992088766",
+          "adzuna:5994074692",
+          "adzuna:5986169743",
+          "adzuna:5990725079",
+          "adzuna:5979584405",
+          "adzuna:5990725171",
+          "adzuna:5995666742",
+          "adzuna:5988869391",
+          "adzuna:5978647204",
+          "adzuna:5994272064",
+          "adzuna:5996267978",
+          "adzuna:5999171090",
+          "adzuna:5983333916",
+          "adzuna:5998119869",
+          "adzuna:5989225267",
+          "adzuna:5989815714",
+          "adzuna:5979867013",
+          "adzuna:5989807319",
+          "adzuna:5964769841",
+          "adzuna:5978634946",
+          "adzuna:6001449747",
+          "adzuna:5994548701",
+          "adzuna:5966103129",
+          "adzuna:5969230468",
+          "adzuna:5983007075",
+          "adzuna:5988259882",
+          "adzuna:5996267859",
+          "adzuna:5989802897",
+          "adzuna:5996474932",
+          "adzuna:5989225523",
+          "adzuna:5978623909",
+          "adzuna:5990725273",
+          "adzuna:5990727962",
+          "adzuna:5999963941"
+        ],
+        "posted_last_7d": [
+          "adzuna:6000805227",
+          "adzuna:6002220974",
+          "adzuna:6001461608",
+          "adzuna:5995666089",
+          "adzuna:6000804540",
+          "adzuna:5996767200",
+          "adzuna:5996252513",
+          "adzuna:5997996462",
+          "adzuna:5994548741",
+          "adzuna:6000814523",
+          "adzuna:6000805333",
+          "adzuna:5993508417",
+          "adzuna:6001429083",
+          "adzuna:5996926719",
+          "adzuna:5993596793",
+          "adzuna:5993356835",
+          "adzuna:5996255177",
+          "adzuna:5993036576",
+          "adzuna:5994074692",
+          "adzuna:5995666742",
+          "adzuna:5994272064",
+          "adzuna:5996267978",
+          "adzuna:5999171090",
+          "adzuna:5998119869",
+          "adzuna:6001449747",
+          "adzuna:5994548701",
+          "adzuna:5996267859",
+          "adzuna:5996474932",
+          "adzuna:5999963941"
+        ],
+        "posted_last_30d": [
+          "adzuna:5983734064",
+          "adzuna:5969568911",
+          "adzuna:5989783492",
+          "adzuna:5987239980",
+          "adzuna:5972370915",
+          "adzuna:5982300432",
+          "adzuna:5964774530",
+          "adzuna:6000805227",
+          "adzuna:6002220974",
+          "adzuna:6001461608",
+          "adzuna:5972408749",
+          "adzuna:5979238099",
+          "adzuna:5995666089",
+          "adzuna:6000804540",
+          "adzuna:5996767200",
+          "adzuna:5987233012",
+          "adzuna:5988869393",
+          "adzuna:5996252513",
+          "adzuna:5997996462",
+          "adzuna:5991319463",
+          "adzuna:5986177203",
+          "adzuna:5970531286",
+          "adzuna:5994548741",
+          "adzuna:5973111570",
+          "adzuna:5990723811",
+          "adzuna:5987462482",
+          "adzuna:5964494066",
+          "adzuna:5983333533",
+          "adzuna:6000814523",
+          "adzuna:6000805333",
+          "adzuna:5975254354",
+          "adzuna:5964782207",
+          "adzuna:5988869388",
+          "adzuna:5993508417",
+          "adzuna:6001429083",
+          "adzuna:5967974292",
+          "adzuna:5996926719",
+          "adzuna:5993596793",
+          "adzuna:5972595057",
+          "adzuna:5970562569",
+          "adzuna:5987835937",
+          "adzuna:5986479610",
+          "adzuna:5989786317",
+          "adzuna:5993356835",
+          "adzuna:5996255177",
+          "adzuna:5988271203",
+          "adzuna:5984919007",
+          "adzuna:5985833675",
+          "adzuna:5965395340",
+          "adzuna:5993036576",
+          "adzuna:5992088766",
+          "adzuna:5994074692",
+          "adzuna:5986169743",
+          "adzuna:5990725079",
+          "adzuna:5979584405",
+          "adzuna:5990725171",
+          "adzuna:5995666742",
+          "adzuna:5988869391",
+          "adzuna:5978647204",
+          "adzuna:5994272064",
+          "adzuna:5996267978",
+          "adzuna:5999171090",
+          "adzuna:5983333916",
+          "adzuna:5998119869",
+          "adzuna:5989225267",
+          "adzuna:5989815714",
+          "adzuna:5979867013",
+          "adzuna:5989807319",
+          "adzuna:5964769841",
+          "adzuna:5978634946",
+          "adzuna:6001449747",
+          "adzuna:5994548701",
+          "adzuna:5966103129",
+          "adzuna:5969230468",
+          "adzuna:5983007075",
+          "adzuna:5988259882",
+          "adzuna:5996267859",
+          "adzuna:5989802897",
+          "adzuna:5996474932",
+          "adzuna:5989225523",
+          "adzuna:5978623909",
+          "adzuna:5990725273",
+          "adzuna:5990727962",
+          "adzuna:5999963941"
+        ],
+        "pct_last_30d": [
+          "adzuna:5983734064",
+          "adzuna:5969568911",
+          "adzuna:5989783492",
+          "adzuna:5987239980",
+          "adzuna:5972370915",
+          "adzuna:5982300432",
+          "adzuna:5964774530",
+          "adzuna:6000805227",
+          "adzuna:6002220974",
+          "adzuna:6001461608",
+          "adzuna:5972408749",
+          "adzuna:5979238099",
+          "adzuna:5995666089",
+          "adzuna:6000804540",
+          "adzuna:5996767200",
+          "adzuna:5987233012",
+          "adzuna:5988869393",
+          "adzuna:5996252513",
+          "adzuna:5997996462",
+          "adzuna:5991319463",
+          "adzuna:5986177203",
+          "adzuna:5970531286",
+          "adzuna:5994548741",
+          "adzuna:5973111570",
+          "adzuna:5990723811",
+          "adzuna:5987462482",
+          "adzuna:5964494066",
+          "adzuna:5983333533",
+          "adzuna:6000814523",
+          "adzuna:6000805333",
+          "adzuna:5975254354",
+          "adzuna:5964782207",
+          "adzuna:5988869388",
+          "adzuna:5993508417",
+          "adzuna:6001429083",
+          "adzuna:5967974292",
+          "adzuna:5996926719",
+          "adzuna:5993596793",
+          "adzuna:5972595057",
+          "adzuna:5970562569",
+          "adzuna:5987835937",
+          "adzuna:5986479610",
+          "adzuna:5989786317",
+          "adzuna:5993356835",
+          "adzuna:5996255177",
+          "adzuna:5988271203",
+          "adzuna:5984919007",
+          "adzuna:5985833675",
+          "adzuna:5965395340",
+          "adzuna:5993036576",
+          "adzuna:5992088766",
+          "adzuna:5994074692",
+          "adzuna:5986169743",
+          "adzuna:5990725079",
+          "adzuna:5979584405",
+          "adzuna:5990725171",
+          "adzuna:5995666742",
+          "adzuna:5988869391",
+          "adzuna:5978647204",
+          "adzuna:5994272064",
+          "adzuna:5996267978",
+          "adzuna:5999171090",
+          "adzuna:5983333916",
+          "adzuna:5998119869",
+          "adzuna:5989225267",
+          "adzuna:5989815714",
+          "adzuna:5979867013",
+          "adzuna:5989807319",
+          "adzuna:5964769841",
+          "adzuna:5978634946",
+          "adzuna:6001449747",
+          "adzuna:5994548701",
+          "adzuna:5966103129",
+          "adzuna:5969230468",
+          "adzuna:5983007075",
+          "adzuna:5988259882",
+          "adzuna:5996267859",
+          "adzuna:5989802897",
+          "adzuna:5996474932",
+          "adzuna:5989225523",
+          "adzuna:5978623909",
+          "adzuna:5990725273",
+          "adzuna:5990727962",
+          "adzuna:5999963941"
+        ],
+        "agency_share_pct": [
+          "adzuna:5983734064",
+          "adzuna:5969568911",
+          "adzuna:5989783492",
+          "adzuna:5987239980",
+          "adzuna:5972370915",
+          "adzuna:5982300432",
+          "adzuna:5964774530",
+          "adzuna:6000805227",
+          "adzuna:6002220974",
+          "adzuna:6001461608",
+          "adzuna:5972408749",
+          "adzuna:5979238099",
+          "adzuna:5995666089",
+          "adzuna:6000804540",
+          "adzuna:5996767200",
+          "adzuna:5987233012",
+          "adzuna:5988869393",
+          "adzuna:5996252513",
+          "adzuna:5997996462",
+          "adzuna:5991319463",
+          "adzuna:5986177203",
+          "adzuna:5970531286",
+          "adzuna:5994548741",
+          "adzuna:5973111570",
+          "adzuna:5990723811",
+          "adzuna:5987462482",
+          "adzuna:5964494066",
+          "adzuna:5983333533",
+          "adzuna:6000814523",
+          "adzuna:6000805333",
+          "adzuna:5975254354",
+          "adzuna:5964782207",
+          "adzuna:5988869388",
+          "adzuna:5993508417",
+          "adzuna:6001429083",
+          "adzuna:5967974292",
+          "adzuna:5996926719",
+          "adzuna:5993596793",
+          "adzuna:5972595057",
+          "adzuna:5970562569",
+          "adzuna:5987835937",
+          "adzuna:5986479610",
+          "adzuna:5989786317",
+          "adzuna:5993356835",
+          "adzuna:5996255177",
+          "adzuna:5988271203",
+          "adzuna:5984919007",
+          "adzuna:5985833675",
+          "adzuna:5965395340",
+          "adzuna:5993036576",
+          "adzuna:5992088766",
+          "adzuna:5994074692",
+          "adzuna:5986169743",
+          "adzuna:5990725079",
+          "adzuna:5979584405",
+          "adzuna:5990725171",
+          "adzuna:5995666742",
+          "adzuna:5988869391",
+          "adzuna:5978647204",
+          "adzuna:5994272064",
+          "adzuna:5996267978",
+          "adzuna:5999171090",
+          "adzuna:5983333916",
+          "adzuna:5998119869",
+          "adzuna:5989225267",
+          "adzuna:5989815714",
+          "adzuna:5979867013",
+          "adzuna:5989807319",
+          "adzuna:5964769841",
+          "adzuna:5978634946",
+          "adzuna:6001449747",
+          "adzuna:5994548701",
+          "adzuna:5966103129",
+          "adzuna:5969230468",
+          "adzuna:5983007075",
+          "adzuna:5988259882",
+          "adzuna:5996267859",
+          "adzuna:5989802897",
+          "adzuna:5996474932",
+          "adzuna:5989225523",
+          "adzuna:5978623909",
+          "adzuna:5990725273",
+          "adzuna:5990727962",
+          "adzuna:5999963941"
+        ],
+        "direct_employer_share_pct": [
+          "adzuna:5983734064",
+          "adzuna:5969568911",
+          "adzuna:5989783492",
+          "adzuna:5987239980",
+          "adzuna:5972370915",
+          "adzuna:5982300432",
+          "adzuna:5964774530",
+          "adzuna:6000805227",
+          "adzuna:6002220974",
+          "adzuna:6001461608",
+          "adzuna:5972408749",
+          "adzuna:5979238099",
+          "adzuna:5995666089",
+          "adzuna:6000804540",
+          "adzuna:5996767200",
+          "adzuna:5987233012",
+          "adzuna:5988869393",
+          "adzuna:5996252513",
+          "adzuna:5997996462",
+          "adzuna:5991319463",
+          "adzuna:5986177203",
+          "adzuna:5970531286",
+          "adzuna:5994548741",
+          "adzuna:5973111570",
+          "adzuna:5990723811",
+          "adzuna:5987462482",
+          "adzuna:5964494066",
+          "adzuna:5983333533",
+          "adzuna:6000814523",
+          "adzuna:6000805333",
+          "adzuna:5975254354",
+          "adzuna:5964782207",
+          "adzuna:5988869388",
+          "adzuna:5993508417",
+          "adzuna:6001429083",
+          "adzuna:5967974292",
+          "adzuna:5996926719",
+          "adzuna:5993596793",
+          "adzuna:5972595057",
+          "adzuna:5970562569",
+          "adzuna:5987835937",
+          "adzuna:5986479610",
+          "adzuna:5989786317",
+          "adzuna:5993356835",
+          "adzuna:5996255177",
+          "adzuna:5988271203",
+          "adzuna:5984919007",
+          "adzuna:5985833675",
+          "adzuna:5965395340",
+          "adzuna:5993036576",
+          "adzuna:5992088766",
+          "adzuna:5994074692",
+          "adzuna:5986169743",
+          "adzuna:5990725079",
+          "adzuna:5979584405",
+          "adzuna:5990725171",
+          "adzuna:5995666742",
+          "adzuna:5988869391",
+          "adzuna:5978647204",
+          "adzuna:5994272064",
+          "adzuna:5996267978",
+          "adzuna:5999171090",
+          "adzuna:5983333916",
+          "adzuna:5998119869",
+          "adzuna:5989225267",
+          "adzuna:5989815714",
+          "adzuna:5979867013",
+          "adzuna:5989807319",
+          "adzuna:5964769841",
+          "adzuna:5978634946",
+          "adzuna:6001449747",
+          "adzuna:5994548701",
+          "adzuna:5966103129",
+          "adzuna:5969230468",
+          "adzuna:5983007075",
+          "adzuna:5988259882",
+          "adzuna:5996267859",
+          "adzuna:5989802897",
+          "adzuna:5996474932",
+          "adzuna:5989225523",
+          "adzuna:5978623909",
+          "adzuna:5990725273",
+          "adzuna:5990727962",
+          "adzuna:5999963941"
+        ]
+      }
+    },
+    "salary": {
+      "disclosed_count": 6,
+      "predicted_count": 0,
+      "total_with_any_salary": 6,
+      "disclosed_share_pct": 7.142857142857142,
+      "no_salary_share_pct": 92.85714285714286,
+      "currency": "INR",
+      "period": "annual",
+      "median": 1525000.0,
+      "p25": 1187500.0,
+      "p75": 1675000.0,
+      "supporting_ids": [
+        "adzuna:5987233012",
+        "adzuna:5997996462",
+        "adzuna:5964494066",
+        "adzuna:5967974292",
+        "adzuna:5993596793",
+        "adzuna:5996474932"
+      ],
+      "outliers_flagged": [],
+      "used_predicted_fallback": false,
+      "notes": [
+        "Currency was inferred from the posting country for 6 posting(s) because the source omitted it.",
+        "Pay periods were resolved from these sources: documented magnitude heuristic: 6."
+      ],
+      "evidence_by_metric": {
+        "disclosed_count": [
+          "adzuna:5987233012",
+          "adzuna:5997996462",
+          "adzuna:5964494066",
+          "adzuna:5967974292",
+          "adzuna:5993596793",
+          "adzuna:5996474932"
+        ],
+        "predicted_count": [],
+        "total_with_any_salary": [
+          "adzuna:5987233012",
+          "adzuna:5997996462",
+          "adzuna:5964494066",
+          "adzuna:5967974292",
+          "adzuna:5993596793",
+          "adzuna:5996474932"
+        ],
+        "disclosed_share_pct": [
+          "adzuna:5983734064",
+          "adzuna:5969568911",
+          "adzuna:5989783492",
+          "adzuna:5987239980",
+          "adzuna:5972370915",
+          "adzuna:5982300432",
+          "adzuna:5964774530",
+          "adzuna:6000805227",
+          "adzuna:6002220974",
+          "adzuna:6001461608",
+          "adzuna:5972408749",
+          "adzuna:5979238099",
+          "adzuna:5995666089",
+          "adzuna:6000804540",
+          "adzuna:5996767200",
+          "adzuna:5987233012",
+          "adzuna:5988869393",
+          "adzuna:5996252513",
+          "adzuna:5997996462",
+          "adzuna:5991319463",
+          "adzuna:5986177203",
+          "adzuna:5970531286",
+          "adzuna:5994548741",
+          "adzuna:5973111570",
+          "adzuna:5990723811",
+          "adzuna:5987462482",
+          "adzuna:5964494066",
+          "adzuna:5983333533",
+          "adzuna:6000814523",
+          "adzuna:6000805333",
+          "adzuna:5975254354",
+          "adzuna:5964782207",
+          "adzuna:5988869388",
+          "adzuna:5993508417",
+          "adzuna:6001429083",
+          "adzuna:5967974292",
+          "adzuna:5996926719",
+          "adzuna:5993596793",
+          "adzuna:5972595057",
+          "adzuna:5970562569",
+          "adzuna:5987835937",
+          "adzuna:5986479610",
+          "adzuna:5989786317",
+          "adzuna:5993356835",
+          "adzuna:5996255177",
+          "adzuna:5988271203",
+          "adzuna:5984919007",
+          "adzuna:5985833675",
+          "adzuna:5965395340",
+          "adzuna:5993036576",
+          "adzuna:5992088766",
+          "adzuna:5994074692",
+          "adzuna:5986169743",
+          "adzuna:5990725079",
+          "adzuna:5979584405",
+          "adzuna:5990725171",
+          "adzuna:5995666742",
+          "adzuna:5988869391",
+          "adzuna:5978647204",
+          "adzuna:5994272064",
+          "adzuna:5996267978",
+          "adzuna:5999171090",
+          "adzuna:5983333916",
+          "adzuna:5998119869",
+          "adzuna:5989225267",
+          "adzuna:5989815714",
+          "adzuna:5979867013",
+          "adzuna:5989807319",
+          "adzuna:5964769841",
+          "adzuna:5978634946",
+          "adzuna:6001449747",
+          "adzuna:5994548701",
+          "adzuna:5966103129",
+          "adzuna:5969230468",
+          "adzuna:5983007075",
+          "adzuna:5988259882",
+          "adzuna:5996267859",
+          "adzuna:5989802897",
+          "adzuna:5996474932",
+          "adzuna:5989225523",
+          "adzuna:5978623909",
+          "adzuna:5990725273",
+          "adzuna:5990727962",
+          "adzuna:5999963941"
+        ],
+        "no_salary_share_pct": [
+          "adzuna:5983734064",
+          "adzuna:5969568911",
+          "adzuna:5989783492",
+          "adzuna:5987239980",
+          "adzuna:5972370915",
+          "adzuna:5982300432",
+          "adzuna:5964774530",
+          "adzuna:6000805227",
+          "adzuna:6002220974",
+          "adzuna:6001461608",
+          "adzuna:5972408749",
+          "adzuna:5979238099",
+          "adzuna:5995666089",
+          "adzuna:6000804540",
+          "adzuna:5996767200",
+          "adzuna:5987233012",
+          "adzuna:5988869393",
+          "adzuna:5996252513",
+          "adzuna:5997996462",
+          "adzuna:5991319463",
+          "adzuna:5986177203",
+          "adzuna:5970531286",
+          "adzuna:5994548741",
+          "adzuna:5973111570",
+          "adzuna:5990723811",
+          "adzuna:5987462482",
+          "adzuna:5964494066",
+          "adzuna:5983333533",
+          "adzuna:6000814523",
+          "adzuna:6000805333",
+          "adzuna:5975254354",
+          "adzuna:5964782207",
+          "adzuna:5988869388",
+          "adzuna:5993508417",
+          "adzuna:6001429083",
+          "adzuna:5967974292",
+          "adzuna:5996926719",
+          "adzuna:5993596793",
+          "adzuna:5972595057",
+          "adzuna:5970562569",
+          "adzuna:5987835937",
+          "adzuna:5986479610",
+          "adzuna:5989786317",
+          "adzuna:5993356835",
+          "adzuna:5996255177",
+          "adzuna:5988271203",
+          "adzuna:5984919007",
+          "adzuna:5985833675",
+          "adzuna:5965395340",
+          "adzuna:5993036576",
+          "adzuna:5992088766",
+          "adzuna:5994074692",
+          "adzuna:5986169743",
+          "adzuna:5990725079",
+          "adzuna:5979584405",
+          "adzuna:5990725171",
+          "adzuna:5995666742",
+          "adzuna:5988869391",
+          "adzuna:5978647204",
+          "adzuna:5994272064",
+          "adzuna:5996267978",
+          "adzuna:5999171090",
+          "adzuna:5983333916",
+          "adzuna:5998119869",
+          "adzuna:5989225267",
+          "adzuna:5989815714",
+          "adzuna:5979867013",
+          "adzuna:5989807319",
+          "adzuna:5964769841",
+          "adzuna:5978634946",
+          "adzuna:6001449747",
+          "adzuna:5994548701",
+          "adzuna:5966103129",
+          "adzuna:5969230468",
+          "adzuna:5983007075",
+          "adzuna:5988259882",
+          "adzuna:5996267859",
+          "adzuna:5989802897",
+          "adzuna:5996474932",
+          "adzuna:5989225523",
+          "adzuna:5978623909",
+          "adzuna:5990725273",
+          "adzuna:5990727962",
+          "adzuna:5999963941"
+        ],
+        "median": [
+          "adzuna:5987233012",
+          "adzuna:5997996462",
+          "adzuna:5964494066",
+          "adzuna:5967974292",
+          "adzuna:5993596793",
+          "adzuna:5996474932"
+        ],
+        "p25": [
+          "adzuna:5987233012",
+          "adzuna:5997996462",
+          "adzuna:5964494066",
+          "adzuna:5967974292",
+          "adzuna:5993596793",
+          "adzuna:5996474932"
+        ],
+        "p75": [
+          "adzuna:5987233012",
+          "adzuna:5997996462",
+          "adzuna:5964494066",
+          "adzuna:5967974292",
+          "adzuna:5993596793",
+          "adzuna:5996474932"
+        ],
+        "outliers_flagged": []
+      }
+    },
+    "skills": [
+      {
+        "skill": "Business Intelligence",
+        "count": 14,
+        "share_pct": 16.666666666666664,
+        "posting_ids": [
+          "adzuna:5983734064",
+          "adzuna:5982300432",
+          "adzuna:6002220974",
+          "adzuna:6001461608",
+          "adzuna:5996767200",
+          "adzuna:5988869393",
+          "adzuna:5988869388",
+          "adzuna:5984919007",
+          "adzuna:5993036576",
+          "adzuna:5992088766",
+          "adzuna:5994074692",
+          "adzuna:5988869391",
+          "adzuna:5994548701",
+          "adzuna:5989225523"
+        ]
+      },
+      {
+        "skill": "Data Analysis",
+        "count": 10,
+        "share_pct": 11.904761904761903,
+        "posting_ids": [
+          "adzuna:6000805227",
+          "adzuna:6002220974",
+          "adzuna:5988869393",
+          "adzuna:5986177203",
+          "adzuna:5964494066",
+          "adzuna:5975254354",
+          "adzuna:5988869388",
+          "adzuna:5993356835",
+          "adzuna:5995666742",
+          "adzuna:5988869391"
+        ]
+      },
+      {
+        "skill": "Research",
+        "count": 7,
+        "share_pct": 8.333333333333332,
+        "posting_ids": [
+          "adzuna:5986177203",
+          "adzuna:5964494066",
+          "adzuna:5975254354",
+          "adzuna:5993356835",
+          "adzuna:5965395340",
+          "adzuna:5996267978",
+          "adzuna:5999171090"
+        ]
+      },
+      {
+        "skill": "SQL",
+        "count": 7,
+        "share_pct": 8.333333333333332,
+        "posting_ids": [
+          "adzuna:5983734064",
+          "adzuna:6000805227",
+          "adzuna:5996767200",
+          "adzuna:5993596793",
+          "adzuna:5998119869",
+          "adzuna:5979867013",
+          "adzuna:5994548701"
+        ]
+      },
+      {
+        "skill": "Sales",
+        "count": 6,
+        "share_pct": 7.142857142857142,
+        "posting_ids": [
+          "adzuna:5986479610",
+          "adzuna:5993036576",
+          "adzuna:5992088766",
+          "adzuna:5986169743",
+          "adzuna:5990725079",
+          "adzuna:5995666742"
+        ]
+      },
+      {
+        "skill": "Data Engineering",
+        "count": 5,
+        "share_pct": 5.952380952380952,
+        "posting_ids": [
+          "adzuna:5996767200",
+          "adzuna:5986479610",
+          "adzuna:5994548701",
+          "adzuna:5969230468",
+          "adzuna:5989225523"
+        ]
+      },
+      {
+        "skill": "Organization",
+        "count": 5,
+        "share_pct": 5.952380952380952,
+        "posting_ids": [
+          "adzuna:5987462482",
+          "adzuna:5987835937",
+          "adzuna:5989786317",
+          "adzuna:5979584405",
+          "adzuna:5990725171"
+        ]
+      },
+      {
+        "skill": "Data Modeling",
+        "count": 3,
+        "share_pct": 3.571428571428571,
+        "posting_ids": [
+          "adzuna:6000805227",
+          "adzuna:5996767200",
+          "adzuna:5986479610"
+        ]
+      },
+      {
+        "skill": "ERP",
+        "count": 3,
+        "share_pct": 3.571428571428571,
+        "posting_ids": [
+          "adzuna:5969568911",
+          "adzuna:5983007075",
+          "adzuna:5990727962"
+        ]
+      },
+      {
+        "skill": "Leadership",
+        "count": 3,
+        "share_pct": 3.571428571428571,
+        "posting_ids": [
+          "adzuna:5988869393",
+          "adzuna:5988869388",
+          "adzuna:5988869391"
+        ]
+      },
+      {
+        "skill": "PySpark",
+        "count": 3,
+        "share_pct": 3.571428571428571,
+        "posting_ids": [
+          "adzuna:6000805227",
+          "adzuna:5998119869",
+          "adzuna:5994548701"
+        ]
+      },
+      {
+        "skill": "Python",
+        "count": 3,
+        "share_pct": 3.571428571428571,
+        "posting_ids": [
+          "adzuna:6000805227",
+          "adzuna:5993596793",
+          "adzuna:5998119869"
+        ]
+      },
+      {
+        "skill": "Data Warehousing",
+        "count": 2,
+        "share_pct": 2.380952380952381,
+        "posting_ids": [
+          "adzuna:5984919007",
+          "adzuna:5979867013"
+        ]
+      },
+      {
+        "skill": "Databricks",
+        "count": 2,
+        "share_pct": 2.380952380952381,
+        "posting_ids": [
+          "adzuna:5972408749",
+          "adzuna:5994548701"
+        ]
+      },
+      {
+        "skill": "Decision Making",
+        "count": 2,
+        "share_pct": 2.380952380952381,
+        "posting_ids": [
+          "adzuna:5995666742",
+          "adzuna:5978623909"
+        ]
+      }
+    ],
+    "data_quality_notes": [
+      "Agency versus direct-employer shares use explicit text classification when available and keyword heuristics otherwise; these employer types are not independently verified.",
+      "Currency was inferred from the posting country for 6 posting(s) because the source omitted it.",
+      "Pay periods were resolved from these sources: documented magnitude heuristic: 6.",
+      "Currency conversions use Scoutline FX v1 / ECB reference rates, 2026-12-11 (currency units per EUR).",
+      "Skill extraction batch-001: llm mode (dictionary coverage 48%).",
+      "Skill extraction batch-002: llm mode (dictionary coverage 68%).",
+      "Skill extraction batch-003: dictionary-only mode (dictionary coverage 75%)."
+    ],
+    "fx_rates_used": {
+      "timestamp": "2026-12-11T00:00:00Z",
+      "label": "Scoutline FX v1 / ECB reference rates, 2026-12-11 (currency units per EUR)"
+    },
+    "evidence_postings": [
+      {
+        "posting_id": "adzuna:5983734064",
+        "title": "Data Analyst",
+        "company": "Smiths Detection",
+        "url": "https://www.adzuna.in/details/5983734064?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5969568911",
+        "title": "Data Analyst",
+        "company": "Eurofins GSC IT DC",
+        "url": "https://www.adzuna.in/details/5969568911?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5989783492",
+        "title": "Data Analyst",
+        "company": "India’s first online school",
+        "url": "https://www.adzuna.in/details/5989783492?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5987239980",
+        "title": "Data Analyst",
+        "company": "ascendion",
+        "url": "https://www.adzuna.in/details/5987239980?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5972370915",
+        "title": "Data Analyst",
+        "company": "Gururo",
+        "url": "https://www.adzuna.in/details/5972370915?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5982300432",
+        "title": "Data Analyst",
+        "company": "IBM",
+        "url": "https://www.adzuna.in/details/5982300432?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5964774530",
+        "title": "Data Analyst",
+        "company": "Fam",
+        "url": "https://www.adzuna.in/details/5964774530?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:6000805227",
+        "title": "Data Analyst",
+        "company": "Kyndryl",
+        "url": "https://www.adzuna.in/details/6000805227?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:6002220974",
+        "title": "Data Analyst",
+        "company": "Target",
+        "url": "https://www.adzuna.in/details/6002220974?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:6001461608",
+        "title": "Data Analyst",
+        "company": "Cisco",
+        "url": "https://www.adzuna.in/details/6001461608?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5972408749",
+        "title": "Data Analyst",
+        "company": "Aditi Tech Consulting Private Limited",
+        "url": "https://www.adzuna.in/details/5972408749?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5979238099",
+        "title": "Data Analyst",
+        "company": "Zimmer Biomet",
+        "url": "https://www.adzuna.in/details/5979238099?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5995666089",
+        "title": "Data Analyst",
+        "company": "Danaher Corporation",
+        "url": "https://www.adzuna.in/details/5995666089?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:6000804540",
+        "title": "Data Analyst",
+        "company": "Insight Global",
+        "url": "https://www.adzuna.in/details/6000804540?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5996767200",
+        "title": "Senior Data Analyst",
+        "company": "Smiths Detection",
+        "url": "https://www.adzuna.in/details/5996767200?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5987233012",
+        "title": "Sr. Data Analyst",
+        "company": "Time Hack Consulting",
+        "url": "https://www.adzuna.in/details/5987233012?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5988869393",
+        "title": "Senior Data Analyst",
+        "company": "Eurofins GSC IT DC",
+        "url": "https://www.adzuna.in/details/5988869393?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5996252513",
+        "title": "Data Analyst II",
+        "company": "MiQ",
+        "url": "https://www.adzuna.in/details/5996252513?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5997996462",
+        "title": "Senior Data Analyst",
+        "company": "Scripbox",
+        "url": "https://www.adzuna.in/details/5997996462?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5991319463",
+        "title": "Data Analyst- Finance",
+        "company": "Paytm",
+        "url": "https://www.adzuna.in/details/5991319463?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5986177203",
+        "title": "(Senior) Data Analyst",
+        "company": "Euromonitor",
+        "url": "https://www.adzuna.in/details/5986177203?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5970531286",
+        "title": "Senior Data Analyst",
+        "company": "Noora Health",
+        "url": "https://www.adzuna.in/details/5970531286?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5994548741",
+        "title": "Senior Data Analyst",
+        "company": "7-Eleven Global Solution Center – India",
+        "url": "https://www.adzuna.in/details/5994548741?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5973111570",
+        "title": "AI Data Analyst",
+        "company": "Rockwell Automation",
+        "url": "https://www.adzuna.in/details/5973111570?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5990723811",
+        "title": "Senior Data Analyst",
+        "company": "Epsilon",
+        "url": "https://www.adzuna.in/details/5990723811?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5987462482",
+        "title": "Senior Data Analyst",
+        "company": "Target",
+        "url": "https://www.adzuna.in/details/5987462482?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5964494066",
+        "title": "Clinical Data Analyst",
+        "company": "HyrHub",
+        "url": "https://www.adzuna.in/details/5964494066?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5983333533",
+        "title": "DATA ANALYST L3",
+        "company": "Wipro",
+        "url": "https://www.adzuna.in/details/5983333533?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:6000814523",
+        "title": "Sr. Data Analyst",
+        "company": "Stanley Black and Decker",
+        "url": "https://www.adzuna.in/details/6000814523?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:6000805333",
+        "title": "Clinical Data Analyst II",
+        "company": "Labcorp",
+        "url": "https://www.adzuna.in/details/6000805333?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5975254354",
+        "title": "Blockchain Reference Data Analyst",
+        "company": "Lukka",
+        "url": "https://www.adzuna.in/details/5975254354?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5964782207",
+        "title": "Finance and Strategy Data Analyst",
+        "company": "Stripe",
+        "url": "https://www.adzuna.in/details/5964782207?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5988869388",
+        "title": "BI/Data Analyst - Power Platform",
+        "company": "Eurofins GSC IT DC",
+        "url": "https://www.adzuna.in/details/5988869388?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5993508417",
+        "title": "Data Analyst-IDI-CSR COE",
+        "company": "Sattva Consulting",
+        "url": "https://www.adzuna.in/details/5993508417?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:6001429083",
+        "title": "Senior Analyst/Associate - Data Analyst",
+        "company": "Future Standard",
+        "url": "https://www.adzuna.in/details/6001429083?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5967974292",
+        "title": "Business Analyst Data Analyst JobID JC0015828",
+        "company": "WLEN WorldJobs LLP",
+        "url": "https://www.adzuna.in/details/5967974292?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5996926719",
+        "title": "Lead, Digital Governance and IT Data Analyst",
+        "company": "Schneider Electric",
+        "url": "https://www.adzuna.in/details/5996926719?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5993596793",
+        "title": "Data Operation Analyst",
+        "company": "Acme Services Private Limited",
+        "url": "https://www.adzuna.in/details/5993596793?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5972595057",
+        "title": "Data Analyst and Auditor Support - Environment Health and Safety",
+        "company": "3M",
+        "url": "https://www.adzuna.in/details/5972595057?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5970562569",
+        "title": "Data Science Analyst",
+        "company": "eBay",
+        "url": "https://www.adzuna.in/details/5970562569?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5987835937",
+        "title": "Data Management Analyst",
+        "company": "Weekday AI",
+        "url": "https://www.adzuna.in/details/5987835937?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5986479610",
+        "title": "Data Visualization - Analyst",
+        "company": "JPMorganChase",
+        "url": "https://www.adzuna.in/details/5986479610?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5989786317",
+        "title": "Data Management Analyst",
+        "company": "Weekday",
+        "url": "https://www.adzuna.in/details/5989786317?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5993356835",
+        "title": "Senior Data Analyst, Ingredients (6 Months Fixed Contract)",
+        "company": "Euromonitor",
+        "url": "https://www.adzuna.in/details/5993356835?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5996255177",
+        "title": "Salesforce Data & Reporting Analyst",
+        "company": "Cushman & Wakefield",
+        "url": "https://www.adzuna.in/details/5996255177?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5988271203",
+        "title": "Senior Data Governance Analyst",
+        "company": "Finastra Technology",
+        "url": "https://www.adzuna.in/details/5988271203?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5984919007",
+        "title": "Product Development Data Analyst and Client Reporting Specialist, Assistant Vice President",
+        "company": "State Street",
+        "url": "https://www.adzuna.in/details/5984919007?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5985833675",
+        "title": "Data Science Analyst - Cigna Healthcare",
+        "company": "The Cigna Group",
+        "url": "https://www.adzuna.in/details/5985833675?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5965395340",
+        "title": "Sr. Data Research Analyst II",
+        "company": "RELX INC",
+        "url": "https://www.adzuna.in/details/5965395340?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5993036576",
+        "title": "BUSINESS INTELLIGENCE ANALYST II",
+        "company": "TE Connectivity",
+        "url": "https://www.adzuna.in/details/5993036576?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5992088766",
+        "title": "SR BUSINESS INTELLIGENCE ANALYST",
+        "company": "TE Connectivity",
+        "url": "https://www.adzuna.in/details/5992088766?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5994074692",
+        "title": "SC Business Intelligence Analyst",
+        "company": "ExxonMobil",
+        "url": "https://www.adzuna.in/details/5994074692?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5986169743",
+        "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+        "company": "ADCI - Karnataka",
+        "url": "https://www.adzuna.in/details/5986169743?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5990725079",
+        "title": "Business Analyst, Global Solutions & Risk Compliance (GSRC)",
+        "company": "Amazon",
+        "url": "https://www.adzuna.in/details/5990725079?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5979584405",
+        "title": "Data Engineer, FinOps FP&A",
+        "company": "ADCI - Karnataka",
+        "url": "https://www.adzuna.in/details/5979584405?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5990725171",
+        "title": "Data Engineer, FinOps FP&A",
+        "company": "Amazon",
+        "url": "https://www.adzuna.in/details/5990725171?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5995666742",
+        "title": "Data Analytics Sales Specialist, Google Cloud",
+        "company": "Google",
+        "url": "https://www.adzuna.in/details/5995666742?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5988869391",
+        "title": "Data Automation Consultant",
+        "company": "Eurofins GSC IT DC",
+        "url": "https://www.adzuna.in/details/5988869391?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5978647204",
+        "title": "Analyst - Data Engineer",
+        "company": "AstraZeneca",
+        "url": "https://www.adzuna.in/details/5978647204?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5994272064",
+        "title": "ANALYST DATA & INSIGHTS",
+        "company": "TE Connectivity",
+        "url": "https://www.adzuna.in/details/5994272064?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5996267978",
+        "title": "Analyst, Data Management",
+        "company": "BlackRock",
+        "url": "https://www.adzuna.in/details/5996267978?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5999171090",
+        "title": "Analyst, Data Management",
+        "company": "BlackRock",
+        "url": "https://www.adzuna.in/details/5999171090?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5983333916",
+        "title": "Data Management Analyst (EMEA Time Zone)",
+        "company": "Qualcomm",
+        "url": "https://www.adzuna.in/details/5983333916?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5998119869",
+        "title": "GIS Analyst - Data Solutions",
+        "company": "Azira",
+        "url": "https://www.adzuna.in/details/5998119869?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5989225267",
+        "title": "Senior Analyst, Data Automation",
+        "company": "J&J Family of Companies",
+        "url": "https://www.adzuna.in/details/5989225267?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5989815714",
+        "title": "Senior Analyst, Data Automation",
+        "company": "Johnson & Johnson",
+        "url": "https://www.adzuna.in/details/5989815714?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5979867013",
+        "title": "Lead Data Management Analyst(UR Regulatory Reporting) - R01571480",
+        "company": "Brillio",
+        "url": "https://www.adzuna.in/details/5979867013?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5989807319",
+        "title": "Technical Business Analyst – Data & Digital",
+        "company": "Resmed",
+        "url": "https://www.adzuna.in/details/5989807319?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5964769841",
+        "title": "Analyst, Data Governance & Reporting, Brio India",
+        "company": "Revantage",
+        "url": "https://www.adzuna.in/details/5964769841?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5978634946",
+        "title": "Data Management Financial Controller-Analyst",
+        "company": "JPMorganChase",
+        "url": "https://www.adzuna.in/details/5978634946?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:6001449747",
+        "title": "Sr. Specialist, Data & AI Forward Deployed Engineer",
+        "company": "ADTM Adenza Technology de Mexico S de RL de CV",
+        "url": "https://www.adzuna.in/details/6001449747?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5994548701",
+        "title": "Data Engineer - OTC",
+        "company": "Bridgestone Americas",
+        "url": "https://www.adzuna.in/details/5994548701?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5966103129",
+        "title": "Analyst Planview Platform Data & Reporting",
+        "company": "Magna International",
+        "url": "https://www.adzuna.in/details/5966103129?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5969230468",
+        "title": "Senior Data Engineering",
+        "company": "GEA",
+        "url": "https://www.adzuna.in/details/5969230468?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5983007075",
+        "title": "System Integration Analyst (7 years Azure Logic Apps/ Oracle EBS/Fusion)",
+        "company": "atkinsrealis",
+        "url": "https://www.adzuna.in/details/5983007075?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5988259882",
+        "title": "Business Analyst",
+        "company": "India’s first online school",
+        "url": "https://www.adzuna.in/details/5988259882?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5996267859",
+        "title": "Data Engineer - Retail Data Factory, AVP",
+        "company": "Natwest Group",
+        "url": "https://www.adzuna.in/details/5996267859?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5989802897",
+        "title": "Data & Analytics Engineer - AM",
+        "company": "BSR & Co",
+        "url": "https://www.adzuna.in/details/5989802897?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5996474932",
+        "title": "Data Modeller",
+        "company": "Kadel Labs",
+        "url": "https://www.adzuna.in/details/5996474932?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5989225523",
+        "title": "Business Analyst III",
+        "company": "ThermoFisher Scientific",
+        "url": "https://www.adzuna.in/details/5989225523?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5978623909",
+        "title": "Senior Data Scientist - R01573169",
+        "company": "Brillio",
+        "url": "https://www.adzuna.in/details/5978623909?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5990725273",
+        "title": "Risk Analyst II, Account Integrity",
+        "company": "Amazon",
+        "url": "https://www.adzuna.in/details/5990725273?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5990727962",
+        "title": "Business Analyst",
+        "company": "NetApp",
+        "url": "https://www.adzuna.in/details/5990727962?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5999963941",
+        "title": "Data Governance Lead - Workforce Intelligence (HR)",
+        "company": "Novo Nordisk",
+        "url": "https://www.adzuna.in/details/5999963941?utm_medium=api&utm_source=50ee41f7"
+      }
+    ]
+  },
+  "diagnostics": {
+    "request": "Data Analyst, Bangalore",
+    "thread_id": "live-smoke-20261213T161711Z-data_analyst_bangalore",
+    "wall_seconds": 38.45,
+    "failure": null,
+    "pause_events": [
+      {
+        "type": "plan_approval",
+        "prompt": "Approve, edit, or reject? [a/e/r]",
+        "response": "a"
+      }
+    ],
+    "clarifying_questions_asked": [],
+    "answers_received": [],
+    "search_plan": {
+      "title_variants": [
+        "Data Analyst",
+        "Business Intelligence Analyst",
+        "Data Analytics Specialist"
+      ],
+      "location": "Bengaluru",
+      "country_code": "IN",
+      "exclude_terms": [
+        "intern",
+        "manager",
+        "director"
+      ],
+      "seniority": null,
+      "work_mode": "unknown",
+      "max_age_days": 30,
+      "target_postings": 100,
+      "pages_per_query": 3,
+      "rationale": "These title variants target data analyst roles in Bangalore while excluding management and intern positions."
+    },
+    "raw_count": 113,
+    "unique_count": 109,
+    "relevant_count": 84,
+    "unique_relevant_count": 84,
+    "duplicates_removed": 4,
+    "irrelevant_removed": 25,
+    "broadening_steps": [],
+    "batch_count": 3,
+    "batch_statuses": [
+      {
+        "batch_id": "batch-001",
+        "status": "ok",
+        "error": null
+      },
+      {
+        "batch_id": "batch-002",
+        "status": "ok",
+        "error": null
+      },
+      {
+        "batch_id": "batch-003",
+        "status": "ok",
+        "error": null
+      }
+    ],
+    "models_used": [
+      "gemini-3.5-flash-lite"
+    ],
+    "token_usage": {
+      "input": 24827,
+      "output": 6825,
+      "total": 31652,
+      "available": true,
+      "scope": "all LLM calls that reported LangChain usage_metadata; provider API usage can be unavailable for failed calls"
+    },
+    "fallback_used": false,
+    "fallback_nodes": [],
+    "adzuna_calls": 6,
+    "source_api_calls": 6,
+    "node_timings": [
+      {
+        "node": "intake_request",
+        "elapsed_ms": 0.0
+      },
+      {
+        "node": "assess_clarity",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 1077.8,
+        "note": "validated",
+        "input_tokens": 297,
+        "output_tokens": 53,
+        "total_tokens": 350
+      },
+      {
+        "node": "plan_search",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 3284.0,
+        "note": "validated",
+        "input_tokens": 336,
+        "output_tokens": 94,
+        "total_tokens": 430
+      },
+      {
+        "node": "plan_search",
+        "elapsed_ms": 3755.0
+      },
+      {
+        "node": "fetch_agent",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 4292.9,
+        "note": "response received",
+        "input_tokens": 435,
+        "output_tokens": 45,
+        "total_tokens": 480
+      },
+      {
+        "node": "search_jobs",
+        "elapsed_ms": 6772.3,
+        "note": "adzuna_calls=6; provider_calls=6; stop=target postings reached"
+      },
+      {
+        "node": "dedupe_and_evaluate",
+        "elapsed_ms": 16.8
+      },
+      {
+        "node": "analyze_batch:batch-001",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 8094.5,
+        "note": "validated",
+        "input_tokens": 5277,
+        "output_tokens": 1888,
+        "total_tokens": 7165
+      },
+      {
+        "node": "analyze_batch:batch-001",
+        "elapsed_ms": 9203.9,
+        "note": "skill extraction auto: LLM pass; dictionary coverage 48%"
+      },
+      {
+        "node": "analyze_batch:batch-002",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 1607.0,
+        "note": "retrying transient provider response",
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "total_tokens": 0,
+        "error_class": "GoogleAPIError",
+        "error_message": "503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}",
+        "retry_delay_ms": 850.9
+      },
+      {
+        "node": "analyze_batch:batch-002",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 2,
+        "elapsed_ms": 9714.4,
+        "note": "validated",
+        "input_tokens": 5328,
+        "output_tokens": 1893,
+        "total_tokens": 7221
+      },
+      {
+        "node": "analyze_batch:batch-002",
+        "elapsed_ms": 13219.1,
+        "note": "skill extraction auto: LLM pass; dictionary coverage 68%"
+      },
+      {
+        "node": "analyze_batch:batch-003",
+        "elapsed_ms": 28.2,
+        "note": "skill extraction auto: dictionary-only; dictionary coverage 75%"
+      },
+      {
+        "node": "compute_stats",
+        "elapsed_ms": 640.0
+      },
+      {
+        "node": "write_brief",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 6535.3,
+        "note": "validated",
+        "input_tokens": 13154,
+        "output_tokens": 2852,
+        "total_tokens": 16006
+      },
+      {
+        "node": "write_brief",
+        "elapsed_ms": 6961.7
+      }
+    ],
+    "node_names_visited": [
+      "intake_request",
+      "assess_clarity",
+      "plan_search",
+      "fetch_agent",
+      "search_jobs",
+      "dedupe_and_evaluate",
+      "analyze_batch:batch-001",
+      "analyze_batch:batch-002",
+      "analyze_batch:batch-003",
+      "compute_stats",
+      "write_brief"
+    ],
+    "provider_errors": [
+      "adzuna: returned zero results"
+    ],
+    "verification_errors": [],
+    "salary_coverage": {
+      "raw_postings_with_salary": 6,
+      "coverage_pct_of_raw": 5.3,
+      "predicted_count": 0,
+      "predicted_pct_of_salaried": 0.0,
+      "created_present": 113,
+      "created_missing": 0,
+      "periods_reported": [
+        "unknown"
+      ]
+    },
+    "salary_samples": [
+      {
+        "uid": "adzuna:5964494066",
+        "title": "Clinical Data Analyst",
+        "country_code": "IN",
+        "salary_min_raw": 700000.0,
+        "salary_max_raw": 1500000.0,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": false,
+        "created": "2026-11-13T18:33:17+00:00",
+        "normalized_annual": 1100000.0,
+        "normalized_currency": "INR",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5996474932",
+        "title": "Data Modeller",
+        "country_code": "IN",
+        "salary_min_raw": 1600000.0,
+        "salary_max_raw": 1800000.0,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": false,
+        "created": "2026-12-10T02:56:00+00:00",
+        "normalized_annual": 1700000.0,
+        "normalized_currency": "INR",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5993596793",
+        "title": "Data Operation Analyst",
+        "country_code": "IN",
+        "salary_min_raw": 1900000.0,
+        "salary_max_raw": 2000000.0,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": false,
+        "created": "2026-12-08T00:28:53+00:00",
+        "normalized_annual": 1950000.0,
+        "normalized_currency": "INR",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5987233012",
+        "title": "Sr. Data Analyst",
+        "country_code": "IN",
+        "salary_min_raw": 1200000.0,
+        "salary_max_raw": 2000000.0,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": false,
+        "created": "2026-12-03T09:40:21+00:00",
+        "normalized_annual": 1600000.0,
+        "normalized_currency": "INR",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5967974292",
+        "title": "Business Analyst Data Analyst JobID JC0015828",
+        "country_code": "IN",
+        "salary_min_raw": 600000.0,
+        "salary_max_raw": 600000.0,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": false,
+        "created": "2026-11-16T22:16:20+00:00",
+        "normalized_annual": 600000.0,
+        "normalized_currency": "INR",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5997996462",
+        "title": "Senior Data Analyst",
+        "country_code": "IN",
+        "salary_min_raw": 1100000.0,
+        "salary_max_raw": 1800000.0,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": false,
+        "created": "2026-12-10T20:50:04+00:00",
+        "normalized_annual": 1450000.0,
+        "normalized_currency": "INR",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5965868416",
+        "title": "Support Engineer III, AMC, Ad-Tech Solutions",
+        "country_code": "IN",
+        "salary_min_raw": null,
+        "salary_max_raw": null,
+        "salary_currency_raw": null,
+        "salary_period_raw": null,
+        "salary_is_predicted": false,
+        "created": "2026-11-14T18:04:55+00:00",
+        "normalized_annual": null,
+        "normalized_currency": null,
+        "detected_period_basis": "unusable / not disclosed"
+      },
+      {
+        "uid": "adzuna:5983333916",
+        "title": "Data Management Analyst (EMEA Time Zone)",
+        "country_code": "IN",
+        "salary_min_raw": null,
+        "salary_max_raw": null,
+        "salary_currency_raw": null,
+        "salary_period_raw": null,
+        "salary_is_predicted": false,
+        "created": "2026-11-30T18:17:22+00:00",
+        "normalized_annual": null,
+        "normalized_currency": null,
+        "detected_period_basis": "unusable / not disclosed"
+      },
+      {
+        "uid": "adzuna:5989798629",
+        "title": "AWS Engineer",
+        "country_code": "IN",
+        "salary_min_raw": null,
+        "salary_max_raw": null,
+        "salary_currency_raw": null,
+        "salary_period_raw": null,
+        "salary_is_predicted": false,
+        "created": "2026-12-04T22:18:28+00:00",
+        "normalized_annual": null,
+        "normalized_currency": null,
+        "detected_period_basis": "unusable / not disclosed"
+      },
+      {
+        "uid": "adzuna:5966103129",
+        "title": "Analyst Planview Platform Data & Reporting",
+        "country_code": "IN",
+        "salary_min_raw": null,
+        "salary_max_raw": null,
+        "salary_currency_raw": null,
+        "salary_period_raw": null,
+        "salary_is_predicted": false,
+        "created": "2026-11-14T22:31:45+00:00",
+        "normalized_annual": null,
+        "normalized_currency": null,
+        "detected_period_basis": "unusable / not disclosed"
+      }
+    ],
+    "removal_examples": [
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:6002218969",
+        "kept_uid": "adzuna:6001461608",
+        "reason": "company_title_city",
+        "title": "Data Analyst"
+      },
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:5971227025",
+        "kept_uid": "adzuna:5969569058",
+        "reason": "company_title_city",
+        "title": "Product Owner II (EMEA Shift)- Technology Solutions - SIO, Bengaluru"
+      },
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:5983568755",
+        "kept_uid": "adzuna:5969966402",
+        "reason": "company_title_city",
+        "title": "Product Owner II"
+      },
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:5973688205",
+        "kept_uid": "adzuna:5974351528",
+        "reason": "company_title_city",
+        "title": "Manager - Reporting and Analytics"
+      },
+      {
+        "kind": "irrelevant",
+        "uid": "adzuna:5969569058",
+        "title": "Product Owner II (EMEA Shift)- Technology Solutions - SIO, Bengaluru",
+        "reason": "title did not share enough meaningful role tokens"
+      },
+      {
+        "kind": "irrelevant",
+        "uid": "adzuna:5969966402",
+        "title": "Product Owner II",
+        "reason": "title did not share enough meaningful role tokens"
+      },
+      {
+        "kind": "irrelevant",
+        "uid": "adzuna:5994791904",
+        "title": "IND_Manager_Contact Center Ops",
+        "reason": "excluded term: manager"
+      },
+      {
+        "kind": "irrelevant",
+        "uid": "adzuna:5974797440",
+        "title": "Sr. Business Intel Engineer, Customer Shopping and Delivery Experience",
+        "reason": "title did not share enough meaningful role tokens"
+      },
+      {
+        "kind": "irrelevant",
+        "uid": "adzuna:5970266385",
+        "title": "Support Engineer, Global Solutions & Risk Compliance (GSRC)",
+        "reason": "title did not share enough meaningful role tokens"
+      },
+      {
+        "kind": "irrelevant",
+        "uid": "adzuna:5971227393",
+        "title": "Support Engineer, Global Solutions & Risk Compliance (GSRC)",
+        "reason": "title did not share enough meaningful role tokens"
+      }
+    ],
+    "top_skills": [
+      {
+        "skill": "Business Intelligence",
+        "count": 14,
+        "share_pct": 16.666666666666664,
+        "posting_ids": [
+          "adzuna:5983734064",
+          "adzuna:5982300432",
+          "adzuna:6002220974",
+          "adzuna:6001461608",
+          "adzuna:5996767200",
+          "adzuna:5988869393",
+          "adzuna:5988869388",
+          "adzuna:5984919007",
+          "adzuna:5993036576",
+          "adzuna:5992088766",
+          "adzuna:5994074692",
+          "adzuna:5988869391",
+          "adzuna:5994548701",
+          "adzuna:5989225523"
+        ]
+      },
+      {
+        "skill": "Data Analysis",
+        "count": 10,
+        "share_pct": 11.904761904761903,
+        "posting_ids": [
+          "adzuna:6000805227",
+          "adzuna:6002220974",
+          "adzuna:5988869393",
+          "adzuna:5986177203",
+          "adzuna:5964494066",
+          "adzuna:5975254354",
+          "adzuna:5988869388",
+          "adzuna:5993356835",
+          "adzuna:5995666742",
+          "adzuna:5988869391"
+        ]
+      },
+      {
+        "skill": "Research",
+        "count": 7,
+        "share_pct": 8.333333333333332,
+        "posting_ids": [
+          "adzuna:5986177203",
+          "adzuna:5964494066",
+          "adzuna:5975254354",
+          "adzuna:5993356835",
+          "adzuna:5965395340",
+          "adzuna:5996267978",
+          "adzuna:5999171090"
+        ]
+      },
+      {
+        "skill": "SQL",
+        "count": 7,
+        "share_pct": 8.333333333333332,
+        "posting_ids": [
+          "adzuna:5983734064",
+          "adzuna:6000805227",
+          "adzuna:5996767200",
+          "adzuna:5993596793",
+          "adzuna:5998119869",
+          "adzuna:5979867013",
+          "adzuna:5994548701"
+        ]
+      },
+      {
+        "skill": "Sales",
+        "count": 6,
+        "share_pct": 7.142857142857142,
+        "posting_ids": [
+          "adzuna:5986479610",
+          "adzuna:5993036576",
+          "adzuna:5992088766",
+          "adzuna:5986169743",
+          "adzuna:5990725079",
+          "adzuna:5995666742"
+        ]
+      },
+      {
+        "skill": "Data Engineering",
+        "count": 5,
+        "share_pct": 5.952380952380952,
+        "posting_ids": [
+          "adzuna:5996767200",
+          "adzuna:5986479610",
+          "adzuna:5994548701",
+          "adzuna:5969230468",
+          "adzuna:5989225523"
+        ]
+      },
+      {
+        "skill": "Organization",
+        "count": 5,
+        "share_pct": 5.952380952380952,
+        "posting_ids": [
+          "adzuna:5987462482",
+          "adzuna:5987835937",
+          "adzuna:5989786317",
+          "adzuna:5979584405",
+          "adzuna:5990725171"
+        ]
+      },
+      {
+        "skill": "Data Modeling",
+        "count": 3,
+        "share_pct": 3.571428571428571,
+        "posting_ids": [
+          "adzuna:6000805227",
+          "adzuna:5996767200",
+          "adzuna:5986479610"
+        ]
+      },
+      {
+        "skill": "ERP",
+        "count": 3,
+        "share_pct": 3.571428571428571,
+        "posting_ids": [
+          "adzuna:5969568911",
+          "adzuna:5983007075",
+          "adzuna:5990727962"
+        ]
+      },
+      {
+        "skill": "Leadership",
+        "count": 3,
+        "share_pct": 3.571428571428571,
+        "posting_ids": [
+          "adzuna:5988869393",
+          "adzuna:5988869388",
+          "adzuna:5988869391"
+        ]
+      },
+      {
+        "skill": "PySpark",
+        "count": 3,
+        "share_pct": 3.571428571428571,
+        "posting_ids": [
+          "adzuna:6000805227",
+          "adzuna:5998119869",
+          "adzuna:5994548701"
+        ]
+      },
+      {
+        "skill": "Python",
+        "count": 3,
+        "share_pct": 3.571428571428571,
+        "posting_ids": [
+          "adzuna:6000805227",
+          "adzuna:5993596793",
+          "adzuna:5998119869"
+        ]
+      },
+      {
+        "skill": "Data Warehousing",
+        "count": 2,
+        "share_pct": 2.380952380952381,
+        "posting_ids": [
+          "adzuna:5984919007",
+          "adzuna:5979867013"
+        ]
+      },
+      {
+        "skill": "Databricks",
+        "count": 2,
+        "share_pct": 2.380952380952381,
+        "posting_ids": [
+          "adzuna:5972408749",
+          "adzuna:5994548701"
+        ]
+      },
+      {
+        "skill": "Decision Making",
+        "count": 2,
+        "share_pct": 2.380952380952381,
+        "posting_ids": [
+          "adzuna:5995666742",
+          "adzuna:5978623909"
+        ]
+      }
+    ],
+    "relevance_sanity": [],
+    "ungrounded_numbers": []
+  }
+}

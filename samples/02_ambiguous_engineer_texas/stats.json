@@ -1,0 +1,2252 @@
+{
+  "market_stats": {
+    "demand": {
+      "total_relevant": 82,
+      "posted_last_7d": 28,
+      "posted_last_30d": 77,
+      "pct_last_30d": 93.9,
+      "top_employers": [
+        {
+          "name": "Amazon",
+          "count": 6,
+          "posting_ids": [
+            "adzuna:5971557628",
+            "adzuna:5971432942",
+            "adzuna:5973565856",
+            "adzuna:5992220861",
+            "adzuna:6000935031",
+            "adzuna:5995877229"
+          ]
+        },
+        {
+          "name": "Oracle",
+          "count": 6,
+          "posting_ids": [
+            "adzuna:6000949844",
+            "adzuna:6001012042",
+            "adzuna:5999928568",
+            "adzuna:5999928581",
+            "adzuna:5999928602",
+            "adzuna:5986473462"
+          ]
+        },
+        {
+          "name": "KLA",
+          "count": 5,
+          "posting_ids": [
+            "adzuna:5992458105",
+            "adzuna:5978277116",
+            "adzuna:5978172419",
+            "adzuna:5977998761",
+            "adzuna:5977868822"
+          ]
+        },
+        {
+          "name": "ANSYS",
+          "count": 2,
+          "posting_ids": [
+            "adzuna:5980240392",
+            "adzuna:5964398128"
+          ]
+        },
+        {
+          "name": "Cirrus Logic",
+          "count": 2,
+          "posting_ids": [
+            "adzuna:5989718421",
+            "adzuna:5964127136"
+          ]
+        }
+      ],
+      "agency_share_pct": 1.22,
+      "direct_employer_share_pct": 98.78,
+      "evidence_by_metric": {
+        "total_relevant": [
+          "adzuna:5996272974",
+          "adzuna:5975947797",
+          "adzuna:5994772344",
+          "adzuna:5996233668",
+          "adzuna:5996234281",
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5988076392",
+          "adzuna:5964988857",
+          "adzuna:5989972318",
+          "adzuna:5980531765",
+          "adzuna:5999307225",
+          "adzuna:5966895741",
+          "adzuna:5998097841",
+          "adzuna:5991316867",
+          "adzuna:5968756436",
+          "adzuna:5992379691",
+          "adzuna:5992379177",
+          "adzuna:5981041302",
+          "adzuna:5990880841",
+          "adzuna:6002497719",
+          "adzuna:6000390895",
+          "adzuna:5995042698",
+          "adzuna:5970617214",
+          "adzuna:5978996928",
+          "adzuna:5981041986",
+          "adzuna:5974703648",
+          "adzuna:5989598975",
+          "adzuna:5996877486",
+          "adzuna:5981891270",
+          "adzuna:6000949844",
+          "adzuna:6001012042",
+          "adzuna:5999928568",
+          "adzuna:5999928581",
+          "adzuna:5999230667",
+          "adzuna:5977328600",
+          "adzuna:5990582725",
+          "adzuna:5998078449",
+          "adzuna:5969669082",
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5991065174",
+          "adzuna:5971432942",
+          "adzuna:5999028462",
+          "adzuna:5973565856",
+          "adzuna:5992220861",
+          "adzuna:6000935031",
+          "adzuna:5992068209",
+          "adzuna:5964771397",
+          "adzuna:5988264055",
+          "adzuna:5999248328",
+          "adzuna:5989718421",
+          "adzuna:5995877229",
+          "adzuna:5996671461",
+          "adzuna:5999028692",
+          "adzuna:5990163997",
+          "adzuna:5989903391",
+          "adzuna:5964127136",
+          "adzuna:5967663889",
+          "adzuna:5994794360",
+          "adzuna:5992458105",
+          "adzuna:5988271105",
+          "adzuna:5989978617",
+          "adzuna:5978277116",
+          "adzuna:5980240392",
+          "adzuna:5964398128",
+          "adzuna:6001418680",
+          "adzuna:5999903864",
+          "adzuna:5966423817",
+          "adzuna:5978172419",
+          "adzuna:5981042554",
+          "adzuna:5987641959",
+          "adzuna:5964683713",
+          "adzuna:5964768207",
+          "adzuna:5979218218",
+          "adzuna:5977998761",
+          "adzuna:5977868822",
+          "adzuna:5979289582",
+          "adzuna:5974061478",
+          "adzuna:5999928602",
+          "adzuna:5986473462"
+        ],
+        "posted_last_7d": [
+          "adzuna:5996272974",
+          "adzuna:5994772344",
+          "adzuna:5996233668",
+          "adzuna:5996234281",
+          "adzuna:5993735106",
+          "adzuna:5999307225",
+          "adzuna:5998097841",
+          "adzuna:6002497719",
+          "adzuna:6000390895",
+          "adzuna:5995042698",
+          "adzuna:5996877486",
+          "adzuna:6000949844",
+          "adzuna:6001012042",
+          "adzuna:5999928568",
+          "adzuna:5999928581",
+          "adzuna:5999230667",
+          "adzuna:5998078449",
+          "adzuna:6001190820",
+          "adzuna:5999028462",
+          "adzuna:6000935031",
+          "adzuna:5999248328",
+          "adzuna:5995877229",
+          "adzuna:5996671461",
+          "adzuna:5999028692",
+          "adzuna:5994794360",
+          "adzuna:6001418680",
+          "adzuna:5999903864",
+          "adzuna:5999928602"
+        ],
+        "posted_last_30d": [
+          "adzuna:5996272974",
+          "adzuna:5975947797",
+          "adzuna:5994772344",
+          "adzuna:5996233668",
+          "adzuna:5996234281",
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5988076392",
+          "adzuna:5964988857",
+          "adzuna:5989972318",
+          "adzuna:5980531765",
+          "adzuna:5999307225",
+          "adzuna:5966895741",
+          "adzuna:5998097841",
+          "adzuna:5991316867",
+          "adzuna:5968756436",
+          "adzuna:5992379691",
+          "adzuna:5992379177",
+          "adzuna:5981041302",
+          "adzuna:5990880841",
+          "adzuna:6002497719",
+          "adzuna:6000390895",
+          "adzuna:5995042698",
+          "adzuna:5970617214",
+          "adzuna:5978996928",
+          "adzuna:5981041986",
+          "adzuna:5974703648",
+          "adzuna:5989598975",
+          "adzuna:5996877486",
+          "adzuna:5981891270",
+          "adzuna:6000949844",
+          "adzuna:6001012042",
+          "adzuna:5999928568",
+          "adzuna:5999928581",
+          "adzuna:5999230667",
+          "adzuna:5977328600",
+          "adzuna:5990582725",
+          "adzuna:5998078449",
+          "adzuna:5969669082",
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5991065174",
+          "adzuna:5971432942",
+          "adzuna:5999028462",
+          "adzuna:5973565856",
+          "adzuna:5992220861",
+          "adzuna:6000935031",
+          "adzuna:5992068209",
+          "adzuna:5988264055",
+          "adzuna:5999248328",
+          "adzuna:5989718421",
+          "adzuna:5995877229",
+          "adzuna:5996671461",
+          "adzuna:5999028692",
+          "adzuna:5990163997",
+          "adzuna:5989903391",
+          "adzuna:5967663889",
+          "adzuna:5994794360",
+          "adzuna:5992458105",
+          "adzuna:5988271105",
+          "adzuna:5989978617",
+          "adzuna:5978277116",
+          "adzuna:5980240392",
+          "adzuna:6001418680",
+          "adzuna:5999903864",
+          "adzuna:5966423817",
+          "adzuna:5978172419",
+          "adzuna:5981042554",
+          "adzuna:5987641959",
+          "adzuna:5979218218",
+          "adzuna:5977998761",
+          "adzuna:5977868822",
+          "adzuna:5979289582",
+          "adzuna:5974061478",
+          "adzuna:5999928602",
+          "adzuna:5986473462"
+        ],
+        "pct_last_30d": [
+          "adzuna:5996272974",
+          "adzuna:5975947797",
+          "adzuna:5994772344",
+          "adzuna:5996233668",
+          "adzuna:5996234281",
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5988076392",
+          "adzuna:5964988857",
+          "adzuna:5989972318",
+          "adzuna:5980531765",
+          "adzuna:5999307225",
+          "adzuna:5966895741",
+          "adzuna:5998097841",
+          "adzuna:5991316867",
+          "adzuna:5968756436",
+          "adzuna:5992379691",
+          "adzuna:5992379177",
+          "adzuna:5981041302",
+          "adzuna:5990880841",
+          "adzuna:6002497719",
+          "adzuna:6000390895",
+          "adzuna:5995042698",
+          "adzuna:5970617214",
+          "adzuna:5978996928",
+          "adzuna:5981041986",
+          "adzuna:5974703648",
+          "adzuna:5989598975",
+          "adzuna:5996877486",
+          "adzuna:5981891270",
+          "adzuna:6000949844",
+          "adzuna:6001012042",
+          "adzuna:5999928568",
+          "adzuna:5999928581",
+          "adzuna:5999230667",
+          "adzuna:5977328600",
+          "adzuna:5990582725",
+          "adzuna:5998078449",
+          "adzuna:5969669082",
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5991065174",
+          "adzuna:5971432942",
+          "adzuna:5999028462",
+          "adzuna:5973565856",
+          "adzuna:5992220861",
+          "adzuna:6000935031",
+          "adzuna:5992068209",
+          "adzuna:5964771397",
+          "adzuna:5988264055",
+          "adzuna:5999248328",
+          "adzuna:5989718421",
+          "adzuna:5995877229",
+          "adzuna:5996671461",
+          "adzuna:5999028692",
+          "adzuna:5990163997",
+          "adzuna:5989903391",
+          "adzuna:5964127136",
+          "adzuna:5967663889",
+          "adzuna:5994794360",
+          "adzuna:5992458105",
+          "adzuna:5988271105",
+          "adzuna:5989978617",
+          "adzuna:5978277116",
+          "adzuna:5980240392",
+          "adzuna:5964398128",
+          "adzuna:6001418680",
+          "adzuna:5999903864",
+          "adzuna:5966423817",
+          "adzuna:5978172419",
+          "adzuna:5981042554",
+          "adzuna:5987641959",
+          "adzuna:5964683713",
+          "adzuna:5964768207",
+          "adzuna:5979218218",
+          "adzuna:5977998761",
+          "adzuna:5977868822",
+          "adzuna:5979289582",
+          "adzuna:5974061478",
+          "adzuna:5999928602",
+          "adzuna:5986473462"
+        ],
+        "agency_share_pct": [
+          "adzuna:5996272974",
+          "adzuna:5975947797",
+          "adzuna:5994772344",
+          "adzuna:5996233668",
+          "adzuna:5996234281",
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5988076392",
+          "adzuna:5964988857",
+          "adzuna:5989972318",
+          "adzuna:5980531765",
+          "adzuna:5999307225",
+          "adzuna:5966895741",
+          "adzuna:5998097841",
+          "adzuna:5991316867",
+          "adzuna:5968756436",
+          "adzuna:5992379691",
+          "adzuna:5992379177",
+          "adzuna:5981041302",
+          "adzuna:5990880841",
+          "adzuna:6002497719",
+          "adzuna:6000390895",
+          "adzuna:5995042698",
+          "adzuna:5970617214",
+          "adzuna:5978996928",
+          "adzuna:5981041986",
+          "adzuna:5974703648",
+          "adzuna:5989598975",
+          "adzuna:5996877486",
+          "adzuna:5981891270",
+          "adzuna:6000949844",
+          "adzuna:6001012042",
+          "adzuna:5999928568",
+          "adzuna:5999928581",
+          "adzuna:5999230667",
+          "adzuna:5977328600",
+          "adzuna:5990582725",
+          "adzuna:5998078449",
+          "adzuna:5969669082",
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5991065174",
+          "adzuna:5971432942",
+          "adzuna:5999028462",
+          "adzuna:5973565856",
+          "adzuna:5992220861",
+          "adzuna:6000935031",
+          "adzuna:5992068209",
+          "adzuna:5964771397",
+          "adzuna:5988264055",
+          "adzuna:5999248328",
+          "adzuna:5989718421",
+          "adzuna:5995877229",
+          "adzuna:5996671461",
+          "adzuna:5999028692",
+          "adzuna:5990163997",
+          "adzuna:5989903391",
+          "adzuna:5964127136",
+          "adzuna:5967663889",
+          "adzuna:5994794360",
+          "adzuna:5992458105",
+          "adzuna:5988271105",
+          "adzuna:5989978617",
+          "adzuna:5978277116",
+          "adzuna:5980240392",
+          "adzuna:5964398128",
+          "adzuna:6001418680",
+          "adzuna:5999903864",
+          "adzuna:5966423817",
+          "adzuna:5978172419",
+          "adzuna:5981042554",
+          "adzuna:5987641959",
+          "adzuna:5964683713",
+          "adzuna:5964768207",
+          "adzuna:5979218218",
+          "adzuna:5977998761",
+          "adzuna:5977868822",
+          "adzuna:5979289582",
+          "adzuna:5974061478",
+          "adzuna:5999928602",
+          "adzuna:5986473462"
+        ],
+        "direct_employer_share_pct": [
+          "adzuna:5996272974",
+          "adzuna:5975947797",
+          "adzuna:5994772344",
+          "adzuna:5996233668",
+          "adzuna:5996234281",
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5988076392",
+          "adzuna:5964988857",
+          "adzuna:5989972318",
+          "adzuna:5980531765",
+          "adzuna:5999307225",
+          "adzuna:5966895741",
+          "adzuna:5998097841",
+          "adzuna:5991316867",
+          "adzuna:5968756436",
+          "adzuna:5992379691",
+          "adzuna:5992379177",
+          "adzuna:5981041302",
+          "adzuna:5990880841",
+          "adzuna:6002497719",
+          "adzuna:6000390895",
+          "adzuna:5995042698",
+          "adzuna:5970617214",
+          "adzuna:5978996928",
+          "adzuna:5981041986",
+          "adzuna:5974703648",
+          "adzuna:5989598975",
+          "adzuna:5996877486",
+          "adzuna:5981891270",
+          "adzuna:6000949844",
+          "adzuna:6001012042",
+          "adzuna:5999928568",
+          "adzuna:5999928581",
+          "adzuna:5999230667",
+          "adzuna:5977328600",
+          "adzuna:5990582725",
+          "adzuna:5998078449",
+          "adzuna:5969669082",
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5991065174",
+          "adzuna:5971432942",
+          "adzuna:5999028462",
+          "adzuna:5973565856",
+          "adzuna:5992220861",
+          "adzuna:6000935031",
+          "adzuna:5992068209",
+          "adzuna:5964771397",
+          "adzuna:5988264055",
+          "adzuna:5999248328",
+          "adzuna:5989718421",
+          "adzuna:5995877229",
+          "adzuna:5996671461",
+          "adzuna:5999028692",
+          "adzuna:5990163997",
+          "adzuna:5989903391",
+          "adzuna:5964127136",
+          "adzuna:5967663889",
+          "adzuna:5994794360",
+          "adzuna:5992458105",
+          "adzuna:5988271105",
+          "adzuna:5989978617",
+          "adzuna:5978277116",
+          "adzuna:5980240392",
+          "adzuna:5964398128",
+          "adzuna:6001418680",
+          "adzuna:5999903864",
+          "adzuna:5966423817",
+          "adzuna:5978172419",
+          "adzuna:5981042554",
+          "adzuna:5987641959",
+          "adzuna:5964683713",
+          "adzuna:5964768207",
+          "adzuna:5979218218",
+          "adzuna:5977998761",
+          "adzuna:5977868822",
+          "adzuna:5979289582",
+          "adzuna:5974061478",
+          "adzuna:5999928602",
+          "adzuna:5986473462"
+        ]
+      }
+    },
+    "salary": {
+      "disclosed_count": 24,
+      "predicted_count": 58,
+      "total_with_any_salary": 82,
+      "disclosed_share_pct": 29.268292682926827,
+      "no_salary_share_pct": 0.0,
+      "currency": "USD",
+      "period": "annual",
+      "median": 137500.0,
+      "p25": 113600.0,
+      "p75": 169050.0,
+      "supporting_ids": [
+        "adzuna:5996272974",
+        "adzuna:5975947797",
+        "adzuna:5968756436",
+        "adzuna:6001012042",
+        "adzuna:5971557628",
+        "adzuna:6001190820",
+        "adzuna:5971432942",
+        "adzuna:5973565856",
+        "adzuna:5992220861",
+        "adzuna:6000935031",
+        "adzuna:5992068209",
+        "adzuna:5995877229",
+        "adzuna:5999028692",
+        "adzuna:5989903391",
+        "adzuna:5992458105",
+        "adzuna:5978277116",
+        "adzuna:5978172419",
+        "adzuna:5987641959",
+        "adzuna:5964683713",
+        "adzuna:5979218218",
+        "adzuna:5977998761",
+        "adzuna:5977868822",
+        "adzuna:5979289582"
+      ],
+      "outliers_flagged": [
+        "adzuna:5999028462"
+      ],
+      "used_predicted_fallback": false,
+      "notes": [
+        "Currency was inferred from the posting country for 82 posting(s) because the source omitted it.",
+        "Pay periods were resolved from these sources: documented magnitude heuristic: 78, explicit annual cue: 2, explicit hourly cue: 2.",
+        "Excluded 1 Tukey-fence outlier(s) from median and quartile calculations."
+      ],
+      "evidence_by_metric": {
+        "disclosed_count": [
+          "adzuna:5996272974",
+          "adzuna:5975947797",
+          "adzuna:5968756436",
+          "adzuna:6001012042",
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5971432942",
+          "adzuna:5999028462",
+          "adzuna:5973565856",
+          "adzuna:5992220861",
+          "adzuna:6000935031",
+          "adzuna:5992068209",
+          "adzuna:5995877229",
+          "adzuna:5999028692",
+          "adzuna:5989903391",
+          "adzuna:5992458105",
+          "adzuna:5978277116",
+          "adzuna:5978172419",
+          "adzuna:5987641959",
+          "adzuna:5964683713",
+          "adzuna:5979218218",
+          "adzuna:5977998761",
+          "adzuna:5977868822",
+          "adzuna:5979289582"
+        ],
+        "predicted_count": [
+          "adzuna:5994772344",
+          "adzuna:5996233668",
+          "adzuna:5996234281",
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5988076392",
+          "adzuna:5964988857",
+          "adzuna:5989972318",
+          "adzuna:5980531765",
+          "adzuna:5999307225",
+          "adzuna:5966895741",
+          "adzuna:5998097841",
+          "adzuna:5991316867",
+          "adzuna:5992379691",
+          "adzuna:5992379177",
+          "adzuna:5981041302",
+          "adzuna:5990880841",
+          "adzuna:6002497719",
+          "adzuna:6000390895",
+          "adzuna:5995042698",
+          "adzuna:5970617214",
+          "adzuna:5978996928",
+          "adzuna:5981041986",
+          "adzuna:5974703648",
+          "adzuna:5989598975",
+          "adzuna:5996877486",
+          "adzuna:5981891270",
+          "adzuna:6000949844",
+          "adzuna:5999928568",
+          "adzuna:5999928581",
+          "adzuna:5999230667",
+          "adzuna:5977328600",
+          "adzuna:5990582725",
+          "adzuna:5998078449",
+          "adzuna:5969669082",
+          "adzuna:5991065174",
+          "adzuna:5964771397",
+          "adzuna:5988264055",
+          "adzuna:5999248328",
+          "adzuna:5989718421",
+          "adzuna:5996671461",
+          "adzuna:5990163997",
+          "adzuna:5964127136",
+          "adzuna:5967663889",
+          "adzuna:5994794360",
+          "adzuna:5988271105",
+          "adzuna:5989978617",
+          "adzuna:5980240392",
+          "adzuna:5964398128",
+          "adzuna:6001418680",
+          "adzuna:5999903864",
+          "adzuna:5966423817",
+          "adzuna:5981042554",
+          "adzuna:5964768207",
+          "adzuna:5974061478",
+          "adzuna:5999928602",
+          "adzuna:5986473462"
+        ],
+        "total_with_any_salary": [
+          "adzuna:5996272974",
+          "adzuna:5975947797",
+          "adzuna:5994772344",
+          "adzuna:5996233668",
+          "adzuna:5996234281",
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5988076392",
+          "adzuna:5964988857",
+          "adzuna:5989972318",
+          "adzuna:5980531765",
+          "adzuna:5999307225",
+          "adzuna:5966895741",
+          "adzuna:5998097841",
+          "adzuna:5991316867",
+          "adzuna:5968756436",
+          "adzuna:5992379691",
+          "adzuna:5992379177",
+          "adzuna:5981041302",
+          "adzuna:5990880841",
+          "adzuna:6002497719",
+          "adzuna:6000390895",
+          "adzuna:5995042698",
+          "adzuna:5970617214",
+          "adzuna:5978996928",
+          "adzuna:5981041986",
+          "adzuna:5974703648",
+          "adzuna:5989598975",
+          "adzuna:5996877486",
+          "adzuna:5981891270",
+          "adzuna:6000949844",
+          "adzuna:6001012042",
+          "adzuna:5999928568",
+          "adzuna:5999928581",
+          "adzuna:5999230667",
+          "adzuna:5977328600",
+          "adzuna:5990582725",
+          "adzuna:5998078449",
+          "adzuna:5969669082",
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5991065174",
+          "adzuna:5971432942",
+          "adzuna:5999028462",
+          "adzuna:5973565856",
+          "adzuna:5992220861",
+          "adzuna:6000935031",
+          "adzuna:5992068209",
+          "adzuna:5964771397",
+          "adzuna:5988264055",
+          "adzuna:5999248328",
+          "adzuna:5989718421",
+          "adzuna:5995877229",
+          "adzuna:5996671461",
+          "adzuna:5999028692",
+          "adzuna:5990163997",
+          "adzuna:5989903391",
+          "adzuna:5964127136",
+          "adzuna:5967663889",
+          "adzuna:5994794360",
+          "adzuna:5992458105",
+          "adzuna:5988271105",
+          "adzuna:5989978617",
+          "adzuna:5978277116",
+          "adzuna:5980240392",
+          "adzuna:5964398128",
+          "adzuna:6001418680",
+          "adzuna:5999903864",
+          "adzuna:5966423817",
+          "adzuna:5978172419",
+          "adzuna:5981042554",
+          "adzuna:5987641959",
+          "adzuna:5964683713",
+          "adzuna:5964768207",
+          "adzuna:5979218218",
+          "adzuna:5977998761",
+          "adzuna:5977868822",
+          "adzuna:5979289582",
+          "adzuna:5974061478",
+          "adzuna:5999928602",
+          "adzuna:5986473462"
+        ],
+        "disclosed_share_pct": [
+          "adzuna:5996272974",
+          "adzuna:5975947797",
+          "adzuna:5994772344",
+          "adzuna:5996233668",
+          "adzuna:5996234281",
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5988076392",
+          "adzuna:5964988857",
+          "adzuna:5989972318",
+          "adzuna:5980531765",
+          "adzuna:5999307225",
+          "adzuna:5966895741",
+          "adzuna:5998097841",
+          "adzuna:5991316867",
+          "adzuna:5968756436",
+          "adzuna:5992379691",
+          "adzuna:5992379177",
+          "adzuna:5981041302",
+          "adzuna:5990880841",
+          "adzuna:6002497719",
+          "adzuna:6000390895",
+          "adzuna:5995042698",
+          "adzuna:5970617214",
+          "adzuna:5978996928",
+          "adzuna:5981041986",
+          "adzuna:5974703648",
+          "adzuna:5989598975",
+          "adzuna:5996877486",
+          "adzuna:5981891270",
+          "adzuna:6000949844",
+          "adzuna:6001012042",
+          "adzuna:5999928568",
+          "adzuna:5999928581",
+          "adzuna:5999230667",
+          "adzuna:5977328600",
+          "adzuna:5990582725",
+          "adzuna:5998078449",
+          "adzuna:5969669082",
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5991065174",
+          "adzuna:5971432942",
+          "adzuna:5999028462",
+          "adzuna:5973565856",
+          "adzuna:5992220861",
+          "adzuna:6000935031",
+          "adzuna:5992068209",
+          "adzuna:5964771397",
+          "adzuna:5988264055",
+          "adzuna:5999248328",
+          "adzuna:5989718421",
+          "adzuna:5995877229",
+          "adzuna:5996671461",
+          "adzuna:5999028692",
+          "adzuna:5990163997",
+          "adzuna:5989903391",
+          "adzuna:5964127136",
+          "adzuna:5967663889",
+          "adzuna:5994794360",
+          "adzuna:5992458105",
+          "adzuna:5988271105",
+          "adzuna:5989978617",
+          "adzuna:5978277116",
+          "adzuna:5980240392",
+          "adzuna:5964398128",
+          "adzuna:6001418680",
+          "adzuna:5999903864",
+          "adzuna:5966423817",
+          "adzuna:5978172419",
+          "adzuna:5981042554",
+          "adzuna:5987641959",
+          "adzuna:5964683713",
+          "adzuna:5964768207",
+          "adzuna:5979218218",
+          "adzuna:5977998761",
+          "adzuna:5977868822",
+          "adzuna:5979289582",
+          "adzuna:5974061478",
+          "adzuna:5999928602",
+          "adzuna:5986473462"
+        ],
+        "no_salary_share_pct": [
+          "adzuna:5996272974",
+          "adzuna:5975947797",
+          "adzuna:5994772344",
+          "adzuna:5996233668",
+          "adzuna:5996234281",
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5988076392",
+          "adzuna:5964988857",
+          "adzuna:5989972318",
+          "adzuna:5980531765",
+          "adzuna:5999307225",
+          "adzuna:5966895741",
+          "adzuna:5998097841",
+          "adzuna:5991316867",
+          "adzuna:5968756436",
+          "adzuna:5992379691",
+          "adzuna:5992379177",
+          "adzuna:5981041302",
+          "adzuna:5990880841",
+          "adzuna:6002497719",
+          "adzuna:6000390895",
+          "adzuna:5995042698",
+          "adzuna:5970617214",
+          "adzuna:5978996928",
+          "adzuna:5981041986",
+          "adzuna:5974703648",
+          "adzuna:5989598975",
+          "adzuna:5996877486",
+          "adzuna:5981891270",
+          "adzuna:6000949844",
+          "adzuna:6001012042",
+          "adzuna:5999928568",
+          "adzuna:5999928581",
+          "adzuna:5999230667",
+          "adzuna:5977328600",
+          "adzuna:5990582725",
+          "adzuna:5998078449",
+          "adzuna:5969669082",
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5991065174",
+          "adzuna:5971432942",
+          "adzuna:5999028462",
+          "adzuna:5973565856",
+          "adzuna:5992220861",
+          "adzuna:6000935031",
+          "adzuna:5992068209",
+          "adzuna:5964771397",
+          "adzuna:5988264055",
+          "adzuna:5999248328",
+          "adzuna:5989718421",
+          "adzuna:5995877229",
+          "adzuna:5996671461",
+          "adzuna:5999028692",
+          "adzuna:5990163997",
+          "adzuna:5989903391",
+          "adzuna:5964127136",
+          "adzuna:5967663889",
+          "adzuna:5994794360",
+          "adzuna:5992458105",
+          "adzuna:5988271105",
+          "adzuna:5989978617",
+          "adzuna:5978277116",
+          "adzuna:5980240392",
+          "adzuna:5964398128",
+          "adzuna:6001418680",
+          "adzuna:5999903864",
+          "adzuna:5966423817",
+          "adzuna:5978172419",
+          "adzuna:5981042554",
+          "adzuna:5987641959",
+          "adzuna:5964683713",
+          "adzuna:5964768207",
+          "adzuna:5979218218",
+          "adzuna:5977998761",
+          "adzuna:5977868822",
+          "adzuna:5979289582",
+          "adzuna:5974061478",
+          "adzuna:5999928602",
+          "adzuna:5986473462"
+        ],
+        "median": [
+          "adzuna:5996272974",
+          "adzuna:5975947797",
+          "adzuna:5968756436",
+          "adzuna:6001012042",
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5971432942",
+          "adzuna:5973565856",
+          "adzuna:5992220861",
+          "adzuna:6000935031",
+          "adzuna:5992068209",
+          "adzuna:5995877229",
+          "adzuna:5999028692",
+          "adzuna:5989903391",
+          "adzuna:5992458105",
+          "adzuna:5978277116",
+          "adzuna:5978172419",
+          "adzuna:5987641959",
+          "adzuna:5964683713",
+          "adzuna:5979218218",
+          "adzuna:5977998761",
+          "adzuna:5977868822",
+          "adzuna:5979289582"
+        ],
+        "p25": [
+          "adzuna:5996272974",
+          "adzuna:5975947797",
+          "adzuna:5968756436",
+          "adzuna:6001012042",
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5971432942",
+          "adzuna:5973565856",
+          "adzuna:5992220861",
+          "adzuna:6000935031",
+          "adzuna:5992068209",
+          "adzuna:5995877229",
+          "adzuna:5999028692",
+          "adzuna:5989903391",
+          "adzuna:5992458105",
+          "adzuna:5978277116",
+          "adzuna:5978172419",
+          "adzuna:5987641959",
+          "adzuna:5964683713",
+          "adzuna:5979218218",
+          "adzuna:5977998761",
+          "adzuna:5977868822",
+          "adzuna:5979289582"
+        ],
+        "p75": [
+          "adzuna:5996272974",
+          "adzuna:5975947797",
+          "adzuna:5968756436",
+          "adzuna:6001012042",
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5971432942",
+          "adzuna:5973565856",
+          "adzuna:5992220861",
+          "adzuna:6000935031",
+          "adzuna:5992068209",
+          "adzuna:5995877229",
+          "adzuna:5999028692",
+          "adzuna:5989903391",
+          "adzuna:5992458105",
+          "adzuna:5978277116",
+          "adzuna:5978172419",
+          "adzuna:5987641959",
+          "adzuna:5964683713",
+          "adzuna:5979218218",
+          "adzuna:5977998761",
+          "adzuna:5977868822",
+          "adzuna:5979289582"
+        ],
+        "outliers_flagged": [
+          "adzuna:5999028462"
+        ]
+      }
+    },
+    "skills": [
+      {
+        "skill": "C++",
+        "count": 6,
+        "share_pct": 7.317073170731707,
+        "posting_ids": [
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5988076392",
+          "adzuna:5970617214",
+          "adzuna:5994794360"
+        ]
+      },
+      {
+        "skill": "Python",
+        "count": 5,
+        "share_pct": 6.097560975609756,
+        "posting_ids": [
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5992379691",
+          "adzuna:5970617214"
+        ]
+      },
+      {
+        "skill": "C",
+        "count": 4,
+        "share_pct": 4.878048780487805,
+        "posting_ids": [
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5970617214"
+        ]
+      },
+      {
+        "skill": "Communication",
+        "count": 4,
+        "share_pct": 4.878048780487805,
+        "posting_ids": [
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5970617214"
+        ]
+      },
+      {
+        "skill": "Amazon Web Services",
+        "count": 3,
+        "share_pct": 3.6585365853658534,
+        "posting_ids": [
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5995877229"
+        ]
+      },
+      {
+        "skill": "Java",
+        "count": 3,
+        "share_pct": 3.6585365853658534,
+        "posting_ids": [
+          "adzuna:5996234281",
+          "adzuna:5989972318",
+          "adzuna:5988264055"
+        ]
+      },
+      {
+        "skill": "Linux",
+        "count": 3,
+        "share_pct": 3.6585365853658534,
+        "posting_ids": [
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5970617214"
+        ]
+      },
+      {
+        "skill": "Organization",
+        "count": 3,
+        "share_pct": 3.6585365853658534,
+        "posting_ids": [
+          "adzuna:5978996928",
+          "adzuna:5981041986",
+          "adzuna:5977328600"
+        ]
+      },
+      {
+        "skill": "Accounting",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:5992379177",
+          "adzuna:5989598975"
+        ]
+      },
+      {
+        "skill": "Application Security",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:5989978617",
+          "adzuna:5974061478"
+        ]
+      },
+      {
+        "skill": "Collaboration",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:5996272974",
+          "adzuna:5996234281"
+        ]
+      },
+      {
+        "skill": "Customer Support",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:6001418680",
+          "adzuna:5999903864"
+        ]
+      },
+      {
+        "skill": "Machine Learning",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:5988076392",
+          "adzuna:5995042698"
+        ]
+      },
+      {
+        "skill": "React",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:5989972318",
+          "adzuna:5988264055"
+        ]
+      },
+      {
+        "skill": "Sales",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:5989903391",
+          "adzuna:5988271105"
+        ]
+      }
+    ],
+    "data_quality_notes": [
+      "Agency versus direct-employer shares use explicit text classification when available and keyword heuristics otherwise; these employer types are not independently verified.",
+      "Currency was inferred from the posting country for 82 posting(s) because the source omitted it.",
+      "Pay periods were resolved from these sources: documented magnitude heuristic: 78, explicit annual cue: 2, explicit hourly cue: 2.",
+      "Excluded 1 Tukey-fence outlier(s) from median and quartile calculations.",
+      "Currency conversions use Scoutline FX v1 / ECB reference rates, 2026-12-11 (currency units per EUR).",
+      "Skill extraction batch-001: llm mode (dictionary coverage 45%).",
+      "Skill extraction batch-002: llm mode (dictionary coverage 35%).",
+      "Skill extraction batch-003: llm mode (dictionary coverage 50%)."
+    ],
+    "fx_rates_used": {
+      "timestamp": "2026-12-11T00:00:00Z",
+      "label": "Scoutline FX v1 / ECB reference rates, 2026-12-11 (currency units per EUR)"
+    },
+    "evidence_postings": [
+      {
+        "posting_id": "adzuna:5996272974",
+        "title": "Confluent - Staff Software Engineer - Infrastructure",
+        "company": "IBM",
+        "url": "https://www.adzuna.com/land/ad/5996272974?se=NN7uxhD38RGRObrlHD8D8g&utm_medium=api&utm_source=50ee41f7&v=96E9191A544DCEB7979027C4FDFF5A0AE27FFAC3"
+      },
+      {
+        "posting_id": "adzuna:5975947797",
+        "title": "Software Engineer",
+        "company": "Jobot",
+        "url": "https://www.adzuna.com/land/ad/5975947797?se=NN7uxhD38RGRObrlHD8D8g&utm_medium=api&utm_source=50ee41f7&v=552896D87FD9D60CFF2150A35E2C623E5F495EBB"
+      },
+      {
+        "posting_id": "adzuna:5994772344",
+        "title": "Architect Software Engineer",
+        "company": "Housecall Pro",
+        "url": "https://www.adzuna.com/land/ad/5994772344?se=NN7uxhD38RGRObrlHD8D8g&utm_medium=api&utm_source=50ee41f7&v=C11A5FAE4B6AAFF39AF06DC56F21F5CA57700F16"
+      },
+      {
+        "posting_id": "adzuna:5996233668",
+        "title": "Staff Software Engineer",
+        "company": "dbt Labs",
+        "url": "https://www.adzuna.com/land/ad/5996233668?se=NN7uxhD38RGRObrlHD8D8g&utm_medium=api&utm_source=50ee41f7&v=3DEFFA7812012CFBA687245655CD15B220ED94EE"
+      },
+      {
+        "posting_id": "adzuna:5996234281",
+        "title": "Java Software Engineer",
+        "company": "Charles Schwab",
+        "url": "https://www.adzuna.com/land/ad/5996234281?se=NN7uxhD38RGRObrlHD8D8g&utm_medium=api&utm_source=50ee41f7&v=6B23EBF7B3E6CA10ED4D4CC0117ACDF812452A3F"
+      },
+      {
+        "posting_id": "adzuna:5989975507",
+        "title": "Wireless Software Engineer",
+        "company": "Congensys Corp.",
+        "url": "https://www.adzuna.com/land/ad/5989975507?se=NN7uxhD38RGRObrlHD8D8g&utm_medium=api&utm_source=50ee41f7&v=91BA12CB8BF56908C76BBE14509DDDABC0A4688E"
+      },
+      {
+        "posting_id": "adzuna:5993735106",
+        "title": "Wireless Software Engineer",
+        "company": "SIGNin Solutions Inc.",
+        "url": "https://www.adzuna.com/land/ad/5993735106?se=NN7uxhD38RGRObrlHD8D8g&utm_medium=api&utm_source=50ee41f7&v=C32B515D653F5867B22031DD6F359542E21D593B"
+      },
+      {
+        "posting_id": "adzuna:5989978241",
+        "title": "Wireless Software Engineer",
+        "company": "Rapsys Technologies",
+        "url": "https://www.adzuna.com/land/ad/5989978241?se=NN7uxhD38RGRObrlHD8D8g&utm_medium=api&utm_source=50ee41f7&v=C4BF270DDF0C38184876F591398B439EE3CED0D8"
+      },
+      {
+        "posting_id": "adzuna:5988076392",
+        "title": "C++ Software Engineer- Global Market Maker",
+        "company": "Oxford Knight",
+        "url": "https://www.adzuna.com/land/ad/5988076392?se=NN7uxhD38RGRObrlHD8D8g&utm_medium=api&utm_source=50ee41f7&v=A47EFB34E7079FFAE32AF0BA36331256885018D6"
+      },
+      {
+        "posting_id": "adzuna:5964988857",
+        "title": "Software Engineer",
+        "company": "h2o.ai",
+        "url": "https://www.adzuna.com/details/5964988857?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5989972318",
+        "title": "Full Stack Software Engineer - AI @ Austin, TX",
+        "company": "VBEST Software Inc",
+        "url": "https://www.adzuna.com/land/ad/5989972318?se=NN7uxhD38RGRObrlHD8D8g&utm_medium=api&utm_source=50ee41f7&v=0EE534083602471584BA0E3749A6D2D221F8DBAE"
+      },
+      {
+        "posting_id": "adzuna:5980531765",
+        "title": "Software Engineer",
+        "company": "webAI",
+        "url": "https://www.adzuna.com/land/ad/5980531765?se=NN7uxhD38RGRObrlHD8D8g&utm_medium=api&utm_source=50ee41f7&v=41BE5AE8429D2FADFF5FFF3B0A20B4A2B2F328F9"
+      },
+      {
+        "posting_id": "adzuna:5999307225",
+        "title": "Software Engineer",
+        "company": "Emerson",
+        "url": "https://www.adzuna.com/details/5999307225?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5966895741",
+        "title": "Software Engineer",
+        "company": "Sustainment",
+        "url": "https://www.adzuna.com/details/5966895741?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5998097841",
+        "title": "Software Engineer",
+        "company": "Emerson",
+        "url": "https://www.adzuna.com/details/5998097841?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5991316867",
+        "title": "Software Engineer",
+        "company": "Coinbase",
+        "url": "https://www.adzuna.com/details/5991316867?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5968756436",
+        "title": "Software Engineer",
+        "company": "Legible Policy",
+        "url": "https://www.adzuna.com/details/5968756436?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5992379691",
+        "title": "Software Engineer",
+        "company": "Wert Group",
+        "url": "https://www.adzuna.com/details/5992379691?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5992379177",
+        "title": "Software Engineer",
+        "company": "Craftbridge Digital",
+        "url": "https://www.adzuna.com/details/5992379177?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5981041302",
+        "title": "Software Engineer",
+        "company": "SolarWinds",
+        "url": "https://www.adzuna.com/details/5981041302?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5990880841",
+        "title": "Software Engineer",
+        "company": "Q2 Software",
+        "url": "https://www.adzuna.com/details/5990880841?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:6002497719",
+        "title": "Software Developer 2",
+        "company": "Oracle Corporation",
+        "url": "https://www.adzuna.com/land/ad/6002497719?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=63AE89B7F90ECC89A7F92DD842272DF56F9BB467"
+      },
+      {
+        "posting_id": "adzuna:6000390895",
+        "title": "Software Developer 3",
+        "company": "Oracle Corporation",
+        "url": "https://www.adzuna.com/land/ad/6000390895?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=E69EB4DE40DF8ABD1C7D8586F97FF66826FB2321"
+      },
+      {
+        "posting_id": "adzuna:5995042698",
+        "title": "Full Stack Software Developer (part-time work from home) - AI Trainer",
+        "company": "DataAnnotation",
+        "url": "https://www.adzuna.com/land/ad/5995042698?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=8E6ACE9F92C7F95BEF4851403EB33DDA2C1C4E32"
+      },
+      {
+        "posting_id": "adzuna:5970617214",
+        "title": "Wireless Software Developer",
+        "company": "Cinntra Inc",
+        "url": "https://www.adzuna.com/land/ad/5970617214?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=83D42A3AD8D2E51A35A14F478FB4EE23DFF084A0"
+      },
+      {
+        "posting_id": "adzuna:5978996928",
+        "title": "SDET- Software Developer Engineer Test - Mid-Level",
+        "company": "Judge Group, Inc.",
+        "url": "https://www.adzuna.com/land/ad/5978996928?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=0CACCF685E3C3DAEDCA8AC0F1ED1638FC249CB21"
+      },
+      {
+        "posting_id": "adzuna:5981041986",
+        "title": "Software Developer",
+        "company": "Experis",
+        "url": "https://www.adzuna.com/details/5981041986?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5974703648",
+        "title": "Software Developer",
+        "company": "Goodwill Industries of Central Texas",
+        "url": "https://www.adzuna.com/details/5974703648?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5989598975",
+        "title": "Software Developer",
+        "company": "Craftbridge Digital",
+        "url": "https://www.adzuna.com/details/5989598975?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5996877486",
+        "title": "Software Developer 2",
+        "company": "My3Tech",
+        "url": "https://www.adzuna.com/details/5996877486?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5981891270",
+        "title": "Jr Software Developer",
+        "company": "webAI",
+        "url": "https://www.adzuna.com/land/ad/5981891270?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=546043B4E2B6F553EA451A0F80A17B222A65AA9A"
+      },
+      {
+        "posting_id": "adzuna:6000949844",
+        "title": "Software Developer 2",
+        "company": "Oracle",
+        "url": "https://www.adzuna.com/details/6000949844?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:6001012042",
+        "title": "Software Developer 3",
+        "company": "Oracle",
+        "url": "https://www.adzuna.com/details/6001012042?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5999928568",
+        "title": "Software Developer 2",
+        "company": "Oracle",
+        "url": "https://www.adzuna.com/details/5999928568?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5999928581",
+        "title": "Software Developer 3",
+        "company": "Oracle",
+        "url": "https://www.adzuna.com/details/5999928581?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5999230667",
+        "title": "AI Coding Tools Expert Contributor - Software Developers & Engineers (Remote, Freelance)",
+        "company": "NewtonX",
+        "url": "https://www.adzuna.com/land/ad/5999230667?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=6D1B4EB0911DDA4E3C48E921FDB764CB136E9F76"
+      },
+      {
+        "posting_id": "adzuna:5977328600",
+        "title": "Software Developer - Mid-Level",
+        "company": "ManpowerGroup",
+        "url": "https://www.adzuna.com/details/5977328600?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5990582725",
+        "title": "Strategic Software Development Engineer",
+        "company": "York Spaces Systems",
+        "url": "https://www.adzuna.com/details/5990582725?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5998078449",
+        "title": "Staff Software Development Engineer",
+        "company": "CVS Health",
+        "url": "https://www.adzuna.com/details/5998078449?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5969669082",
+        "title": "Engineer, Software - Graduate Development Program",
+        "company": "Celestica International LP",
+        "url": "https://www.adzuna.com/land/ad/5969669082?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=7A3F61395DE75352D1C1214D5FB6AC3D57CB140A"
+      },
+      {
+        "posting_id": "adzuna:5971557628",
+        "title": "Software Development Engineer, Workshop Studio",
+        "company": "Amazon",
+        "url": "https://www.adzuna.com/land/ad/5971557628?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=D1322B8629CB5CBC2B8079CBE6DB116B0E21EC41"
+      },
+      {
+        "posting_id": "adzuna:6001190820",
+        "title": "Software Development Engineer, Workshop Studio",
+        "company": "Workshop Studio ",
+        "url": "https://www.adzuna.com/land/ad/6001190820?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=11FE1CA2582CCD1A0BA0B5B869F8FEC3ACF6D129"
+      },
+      {
+        "posting_id": "adzuna:5991065174",
+        "title": "Autonomy Software Engineer – Software Development",
+        "company": "York Spaces Systems",
+        "url": "https://www.adzuna.com/details/5991065174?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5971432942",
+        "title": "Software Development Engineer, ROBOTICS - 2027",
+        "company": "Amazon",
+        "url": "https://www.adzuna.com/land/ad/5971432942?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=A91104E9D584B0C75292DF4083CE030E5D110174"
+      },
+      {
+        "posting_id": "adzuna:5999028462",
+        "title": "Remote Software Developer ($200/hr)",
+        "company": "Turing",
+        "url": "https://www.adzuna.com/details/5999028462?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5973565856",
+        "title": "Software Development Engineer - Silicon Development Infrastructure",
+        "company": "Amazon",
+        "url": "https://www.adzuna.com/land/ad/5973565856?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=E81871C1935CC00C387E1E0C6D2BA85B0C2523B5"
+      },
+      {
+        "posting_id": "adzuna:5992220861",
+        "title": "Software Development Engineer II, System Health",
+        "company": "Amazon",
+        "url": "https://www.adzuna.com/land/ad/5992220861?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=E40624D8F9D4C768A4C59FCEA94067A7F953E63B"
+      },
+      {
+        "posting_id": "adzuna:6000935031",
+        "title": "Sr. Software Development Engineer, Agentic AI",
+        "company": "Amazon",
+        "url": "https://www.adzuna.com/land/ad/6000935031?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=432A4DE7B4557429B8EC8B24B85150E1E2F8ADB2"
+      },
+      {
+        "posting_id": "adzuna:5992068209",
+        "title": "Software Development Engineer, Flex Offer Journey",
+        "company": "Amazon Flex",
+        "url": "https://www.adzuna.com/land/ad/5992068209?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=479A7B697B39AAD1CE47C4644B2AFC7CE3F3C076"
+      },
+      {
+        "posting_id": "adzuna:5964771397",
+        "title": "Entry Level Software Developer-Different locations",
+        "company": "IBM",
+        "url": "https://www.adzuna.com/details/5964771397?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5988264055",
+        "title": "Full Stack Software Developer - Java & .NET",
+        "company": "Cognizant",
+        "url": "https://www.adzuna.com/details/5988264055?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5999248328",
+        "title": "Software Development Engineer- Product Reliability Engineering",
+        "company": "Visa",
+        "url": "https://www.adzuna.com/details/5999248328?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5989718421",
+        "title": "Full‑Stack Software Developer (FC-50024371)",
+        "company": "Cirrus Logic",
+        "url": "https://www.adzuna.com/details/5989718421?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5995877229",
+        "title": "Software Development Engineer, AWS Vulnerability Management (AVM)",
+        "company": "Amazon",
+        "url": "https://www.adzuna.com/land/ad/5995877229?se=rpjXxxD38RGPivxwtai1VA&utm_medium=api&utm_source=50ee41f7&v=171D40A7477722087F79A8178259239B27FD5B75"
+      },
+      {
+        "posting_id": "adzuna:5996671461",
+        "title": "Healthcare Application Engineer",
+        "company": "IDR, Inc.",
+        "url": "https://www.adzuna.com/land/ad/5996671461?se=SEJryBD38RGj6o5JssM-ew&utm_medium=api&utm_source=50ee41f7&v=405189FC53549318519345E58D6B37A59CD5457E"
+      },
+      {
+        "posting_id": "adzuna:5999028692",
+        "title": "Applications Engineer/Associate Applications Engineer",
+        "company": "C P Staffing Solutions",
+        "url": "https://www.adzuna.com/details/5999028692?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5990163997",
+        "title": "Application Engineer",
+        "company": "Renesas Electronics",
+        "url": "https://www.adzuna.com/details/5990163997?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5989903391",
+        "title": "Applications Engineer",
+        "company": "Silicon Desert Staffing",
+        "url": "https://www.adzuna.com/details/5989903391?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5964127136",
+        "title": "Software Applications Engineer",
+        "company": "Cirrus Logic",
+        "url": "https://www.adzuna.com/details/5964127136?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5967663889",
+        "title": "software application engineer",
+        "company": "ASML Holding",
+        "url": "https://www.adzuna.com/details/5967663889?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5994794360",
+        "title": "Field Application Engineer",
+        "company": "Insight Global",
+        "url": "https://www.adzuna.com/details/5994794360?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5992458105",
+        "title": "Customer Engagement Applications Engineer",
+        "company": "KLA",
+        "url": "https://www.adzuna.com/details/5992458105?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5988271105",
+        "title": "Digital Solutions Application Engineer",
+        "company": "Eaton Corporation",
+        "url": "https://www.adzuna.com/details/5988271105?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5989978617",
+        "title": "Application Security Engineer, X Money",
+        "company": "SpaceX",
+        "url": "https://www.adzuna.com/land/ad/5989978617?se=SEJryBD38RGj6o5JssM-ew&utm_medium=api&utm_source=50ee41f7&v=B7A3CF518FCE9ADAC4DF92DF74F21534478C6A72"
+      },
+      {
+        "posting_id": "adzuna:5978277116",
+        "title": "Customer Engagement Applications Engineer - SFS applications",
+        "company": "KLA",
+        "url": "https://www.adzuna.com/details/5978277116?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5980240392",
+        "title": "Staff Application Engineer – STA / Signoff",
+        "company": "ANSYS",
+        "url": "https://www.adzuna.com/details/5980240392?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5964398128",
+        "title": "Staff Applications Engineer - Timing & Signoff",
+        "company": "ANSYS",
+        "url": "https://www.adzuna.com/details/5964398128?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:6001418680",
+        "title": "Application Engineer - Semiconductor process and equipment",
+        "company": "Canon Careers",
+        "url": "https://www.adzuna.com/details/6001418680?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5999903864",
+        "title": "Application Engineer - Semiconductor process and equipment",
+        "company": "Canon USA & Affiliates",
+        "url": "https://www.adzuna.com/details/5999903864?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5966423817",
+        "title": "Field Application Engineer (SEG, Austin)",
+        "company": "Universal Robots",
+        "url": "https://www.adzuna.com/details/5966423817?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5978172419",
+        "title": "Customer Engagement Applications Engineer - SFS",
+        "company": "KLA",
+        "url": "https://www.adzuna.com/details/5978172419?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5981042554",
+        "title": "Regional Development Applications Engineer - eBeam",
+        "company": "KLA-Tencor",
+        "url": "https://www.adzuna.com/details/5981042554?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5987641959",
+        "title": "Field Applications Engineer - Austin, TX",
+        "company": "ASML",
+        "url": "https://www.adzuna.com/details/5987641959?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5964683713",
+        "title": "Platform Application Engineer, Cloud AI Infrastructure",
+        "company": "Google",
+        "url": "https://www.adzuna.com/land/ad/5964683713?se=SEJryBD38RGj6o5JssM-ew&utm_medium=api&utm_source=50ee41f7&v=7A84706A88B435A4A2BA0C9E693F248A166C225D"
+      },
+      {
+        "posting_id": "adzuna:5964768207",
+        "title": "Platform Application Engineer, Cloud AI Infrastructure",
+        "company": "Google",
+        "url": "https://www.adzuna.com/details/5964768207?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5979218218",
+        "title": "Member of Technical Staff- Field Application Engineering",
+        "company": "GlobalFoundries",
+        "url": "https://www.adzuna.com/details/5979218218?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5977998761",
+        "title": "Customer Engagement Applications Engineer - eBeam Inspection",
+        "company": "KLA",
+        "url": "https://www.adzuna.com/details/5977998761?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5977868822",
+        "title": "Customer Engagement Applications Engineer - eBeam Review",
+        "company": "KLA",
+        "url": "https://www.adzuna.com/details/5977868822?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5979289582",
+        "title": "Field Application Engineer: Model Bring-up and Inference",
+        "company": "SambaNova Systems",
+        "url": "https://www.adzuna.com/details/5979289582?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5974061478",
+        "title": "Staff Application Security Engineer",
+        "company": "Disco",
+        "url": "https://www.adzuna.com/details/5974061478?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5999928602",
+        "title": "Application Software Engineer 1",
+        "company": "Oracle",
+        "url": "https://www.adzuna.com/details/5999928602?utm_medium=api&utm_source=50ee41f7"
+      },
+      {
+        "posting_id": "adzuna:5986473462",
+        "title": "Application Software Engineer 2",
+        "company": "Oracle",
+        "url": "https://www.adzuna.com/details/5986473462?utm_medium=api&utm_source=50ee41f7"
+      }
+    ]
+  },
+  "diagnostics": {
+    "request": "Engineer, Texas",
+    "thread_id": "live-smoke-20261213T161750Z-engineer_texas",
+    "wall_seconds": 39.61,
+    "failure": null,
+    "pause_events": [
+      {
+        "type": "clarification",
+        "prompt": "Which engineering field should I research?\n>",
+        "response": "Software engineer, Austin area, USD, mid-level"
+      },
+      {
+        "type": "clarification",
+        "prompt": "Do you mean the U.S. state of Texas?\n>",
+        "response": "Austin area, USD, mid-level"
+      },
+      {
+        "type": "plan_approval",
+        "prompt": "Approve, edit, or reject? [a/e/r]",
+        "response": "a"
+      }
+    ],
+    "clarifying_questions_asked": [
+      "Which engineering field should I research?",
+      "Do you mean the U.S. state of Texas?"
+    ],
+    "answers_received": [
+      "Software engineer, Austin area, USD, mid-level",
+      "Austin area, USD, mid-level"
+    ],
+    "search_plan": {
+      "title_variants": [
+        "Software Engineer",
+        "Software Developer",
+        "Application Engineer"
+      ],
+      "location": "Austin, Texas",
+      "country_code": "US",
+      "exclude_terms": [
+        "intern",
+        "senior",
+        "lead",
+        "principal"
+      ],
+      "seniority": "mid",
+      "work_mode": "unknown",
+      "max_age_days": 30,
+      "target_postings": 100,
+      "pages_per_query": 3,
+      "rationale": "These related mid-level software engineering titles target relevant positions in the Austin area while excluding senior and intern roles."
+    },
+    "raw_count": 149,
+    "unique_count": 139,
+    "relevant_count": 82,
+    "unique_relevant_count": 82,
+    "duplicates_removed": 10,
+    "irrelevant_removed": 57,
+    "broadening_steps": [],
+    "batch_count": 3,
+    "batch_statuses": [
+      {
+        "batch_id": "batch-001",
+        "status": "ok",
+        "error": null
+      },
+      {
+        "batch_id": "batch-002",
+        "status": "ok",
+        "error": null
+      },
+      {
+        "batch_id": "batch-003",
+        "status": "ok",
+        "error": null
+      }
+    ],
+    "models_used": [
+      "gemini-3.5-flash-lite"
+    ],
+    "token_usage": {
+      "input": 28725,
+      "output": 7353,
+      "total": 36078,
+      "available": true,
+      "scope": "all LLM calls that reported LangChain usage_metadata; provider API usage can be unavailable for failed calls"
+    },
+    "fallback_used": false,
+    "fallback_nodes": [],
+    "adzuna_calls": 3,
+    "source_api_calls": 3,
+    "node_timings": [
+      {
+        "node": "intake_request",
+        "elapsed_ms": 0.0
+      },
+      {
+        "node": "assess_clarity",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 892.3,
+        "note": "validated",
+        "input_tokens": 296,
+        "output_tokens": 106,
+        "total_tokens": 402
+      },
+      {
+        "node": "assess_clarity",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 3314.9,
+        "note": "validated",
+        "input_tokens": 318,
+        "output_tokens": 50,
+        "total_tokens": 368
+      },
+      {
+        "node": "plan_search",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 4059.1,
+        "note": "validated",
+        "input_tokens": 358,
+        "output_tokens": 169,
+        "total_tokens": 527
+      },
+      {
+        "node": "plan_search",
+        "elapsed_ms": 4485.0
+      },
+      {
+        "node": "fetch_agent",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 3358.5,
+        "note": "response received",
+        "input_tokens": 442,
+        "output_tokens": 46,
+        "total_tokens": 488
+      },
+      {
+        "node": "search_jobs",
+        "elapsed_ms": 4055.5,
+        "note": "adzuna_calls=3; provider_calls=3; stop=target postings reached"
+      },
+      {
+        "node": "dedupe_and_evaluate",
+        "elapsed_ms": 16.8
+      },
+      {
+        "node": "analyze_batch:batch-001",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 4160.1,
+        "note": "validated",
+        "input_tokens": 5545,
+        "output_tokens": 1919,
+        "total_tokens": 7464
+      },
+      {
+        "node": "analyze_batch:batch-001",
+        "elapsed_ms": 5239.8,
+        "note": "skill extraction auto: LLM pass; dictionary coverage 45%"
+      },
+      {
+        "node": "analyze_batch:batch-002",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 6809.6,
+        "note": "validated",
+        "input_tokens": 5423,
+        "output_tokens": 1176,
+        "total_tokens": 6599
+      },
+      {
+        "node": "analyze_batch:batch-002",
+        "elapsed_ms": 7858.5,
+        "note": "skill extraction auto: LLM pass; dictionary coverage 35%"
+      },
+      {
+        "node": "analyze_batch:batch-003",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 4082.7,
+        "note": "validated",
+        "input_tokens": 438,
+        "output_tokens": 79,
+        "total_tokens": 517
+      },
+      {
+        "node": "analyze_batch:batch-003",
+        "elapsed_ms": 4539.8,
+        "note": "skill extraction auto: LLM pass; dictionary coverage 50%"
+      },
+      {
+        "node": "compute_stats",
+        "elapsed_ms": 623.0
+      },
+      {
+        "node": "write_brief",
+        "model": "gemini-3.5-flash-lite",
+        "attempt": 1,
+        "elapsed_ms": 10747.4,
+        "note": "validated",
+        "input_tokens": 15905,
+        "output_tokens": 3808,
+        "total_tokens": 19713
+      },
+      {
+        "node": "write_brief",
+        "elapsed_ms": 11192.4
+      }
+    ],
+    "node_names_visited": [
+      "intake_request",
+      "assess_clarity",
+      "plan_search",
+      "fetch_agent",
+      "search_jobs",
+      "dedupe_and_evaluate",
+      "analyze_batch:batch-001",
+      "analyze_batch:batch-002",
+      "analyze_batch:batch-003",
+      "compute_stats",
+      "write_brief"
+    ],
+    "provider_errors": [],
+    "verification_errors": [],
+    "salary_coverage": {
+      "raw_postings_with_salary": 149,
+      "coverage_pct_of_raw": 100.0,
+      "predicted_count": 116,
+      "predicted_pct_of_salaried": 77.9,
+      "created_present": 149,
+      "created_missing": 0,
+      "periods_reported": [
+        "unknown"
+      ]
+    },
+    "salary_samples": [
+      {
+        "uid": "adzuna:5999928581",
+        "title": "Software Developer 3",
+        "country_code": "US",
+        "salary_min_raw": 190211.4,
+        "salary_max_raw": 190211.4,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": true,
+        "created": "2026-12-11T11:53:37+00:00",
+        "normalized_annual": 190211.4,
+        "normalized_currency": "USD",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5975255766",
+        "title": "Principal Software Development Engineer",
+        "country_code": "US",
+        "salary_min_raw": 182864.17,
+        "salary_max_raw": 182864.17,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": true,
+        "created": "2026-11-22T11:57:05+00:00",
+        "normalized_annual": 182864.17,
+        "normalized_currency": "USD",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5998116810",
+        "title": "Senior Software Developer",
+        "country_code": "US",
+        "salary_min_raw": 153915.88,
+        "salary_max_raw": 153915.88,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": true,
+        "created": "2026-12-10T11:51:06+00:00",
+        "normalized_annual": 153915.88,
+        "normalized_currency": "USD",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5993502239",
+        "title": "Senior Software Engineer II, Cloud Security",
+        "country_code": "US",
+        "salary_min_raw": 158043.7,
+        "salary_max_raw": 158043.7,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": true,
+        "created": "2026-12-07T11:09:01+00:00",
+        "normalized_annual": 158043.7,
+        "normalized_currency": "USD",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5966895741",
+        "title": "Software Engineer",
+        "country_code": "US",
+        "salary_min_raw": 169724.88,
+        "salary_max_raw": 169724.88,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": true,
+        "created": "2026-11-15T08:44:28+00:00",
+        "normalized_annual": 169724.88,
+        "normalized_currency": "USD",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:6001418680",
+        "title": "Application Engineer - Semiconductor process and equipment",
+        "country_code": "US",
+        "salary_min_raw": 114298.34,
+        "salary_max_raw": 114298.34,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": true,
+        "created": "2026-12-12T11:13:22+00:00",
+        "normalized_annual": 114298.34,
+        "normalized_currency": "USD",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5979289582",
+        "title": "Field Application Engineer: Model Bring-up and Inference",
+        "country_code": "US",
+        "salary_min_raw": 130000.0,
+        "salary_max_raw": 145000.0,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": false,
+        "created": "2026-11-26T02:43:51+00:00",
+        "normalized_annual": 137500.0,
+        "normalized_currency": "USD",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5994772344",
+        "title": "Architect Software Engineer",
+        "country_code": "US",
+        "salary_min_raw": 178099.8,
+        "salary_max_raw": 178099.8,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": true,
+        "created": "2026-12-08T11:16:01+00:00",
+        "normalized_annual": 178099.8,
+        "normalized_currency": "USD",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5993502129",
+        "title": "Principal Software Engineer - Storage Engine",
+        "country_code": "US",
+        "salary_min_raw": 176047.38,
+        "salary_max_raw": 176047.38,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": true,
+        "created": "2026-12-07T11:08:42+00:00",
+        "normalized_annual": 176047.38,
+        "normalized_currency": "USD",
+        "detected_period_basis": "documented magnitude heuristic"
+      },
+      {
+        "uid": "adzuna:5993502915",
+        "title": "Senior Software Engineer - Storage Engine, Database Internals",
+        "country_code": "US",
+        "salary_min_raw": 172202.61,
+        "salary_max_raw": 172202.61,
+        "salary_currency_raw": null,
+        "salary_period_raw": "unknown",
+        "salary_is_predicted": true,
+        "created": "2026-12-07T11:09:40+00:00",
+        "normalized_annual": 172202.61,
+        "normalized_currency": "USD",
+        "detected_period_basis": "documented magnitude heuristic"
+      }
+    ],
+    "removal_examples": [
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:5992551053",
+        "kept_uid": "adzuna:5991316867",
+        "reason": "company_title_city",
+        "title": "Software Engineer"
+      },
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:6001338468",
+        "kept_uid": "adzuna:6000949844",
+        "reason": "company_title_city",
+        "title": "Software Developer 2"
+      },
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:6001359358",
+        "kept_uid": "adzuna:6000949844",
+        "reason": "company_title_city",
+        "title": "Software Developer 2"
+      },
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:5999928531",
+        "kept_uid": "adzuna:5999928568",
+        "reason": "company_title_city",
+        "title": "Software Developer 2"
+      },
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:5999928559",
+        "kept_uid": "adzuna:5999928568",
+        "reason": "company_title_city",
+        "title": "Software Developer 2"
+      },
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:5981042717",
+        "kept_uid": "adzuna:5964127136",
+        "reason": "company_title_city",
+        "title": "Software Applications Engineer"
+      },
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:5996995761",
+        "kept_uid": "adzuna:5992458105",
+        "reason": "company_title_city",
+        "title": "Customer Engagement Applications Engineer"
+      },
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:5980909711",
+        "kept_uid": "adzuna:5996261307",
+        "reason": "company_title_city",
+        "title": "Senior Application Software Engineer"
+      },
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:5999928661",
+        "kept_uid": "adzuna:5999928602",
+        "reason": "company_title_city",
+        "title": "Application Software Engineer 1"
+      },
+      {
+        "kind": "duplicate",
+        "removed_uid": "adzuna:5999928911",
+        "kept_uid": "adzuna:5986473462",
+        "reason": "company_title_city",
+        "title": "Application Software Engineer 2"
+      }
+    ],
+    "top_skills": [
+      {
+        "skill": "C++",
+        "count": 6,
+        "share_pct": 7.317073170731707,
+        "posting_ids": [
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5988076392",
+          "adzuna:5970617214",
+          "adzuna:5994794360"
+        ]
+      },
+      {
+        "skill": "Python",
+        "count": 5,
+        "share_pct": 6.097560975609756,
+        "posting_ids": [
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5992379691",
+          "adzuna:5970617214"
+        ]
+      },
+      {
+        "skill": "C",
+        "count": 4,
+        "share_pct": 4.878048780487805,
+        "posting_ids": [
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5970617214"
+        ]
+      },
+      {
+        "skill": "Communication",
+        "count": 4,
+        "share_pct": 4.878048780487805,
+        "posting_ids": [
+          "adzuna:5989975507",
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5970617214"
+        ]
+      },
+      {
+        "skill": "Amazon Web Services",
+        "count": 3,
+        "share_pct": 3.6585365853658534,
+        "posting_ids": [
+          "adzuna:5971557628",
+          "adzuna:6001190820",
+          "adzuna:5995877229"
+        ]
+      },
+      {
+        "skill": "Java",
+        "count": 3,
+        "share_pct": 3.6585365853658534,
+        "posting_ids": [
+          "adzuna:5996234281",
+          "adzuna:5989972318",
+          "adzuna:5988264055"
+        ]
+      },
+      {
+        "skill": "Linux",
+        "count": 3,
+        "share_pct": 3.6585365853658534,
+        "posting_ids": [
+          "adzuna:5993735106",
+          "adzuna:5989978241",
+          "adzuna:5970617214"
+        ]
+      },
+      {
+        "skill": "Organization",
+        "count": 3,
+        "share_pct": 3.6585365853658534,
+        "posting_ids": [
+          "adzuna:5978996928",
+          "adzuna:5981041986",
+          "adzuna:5977328600"
+        ]
+      },
+      {
+        "skill": "Accounting",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:5992379177",
+          "adzuna:5989598975"
+        ]
+      },
+      {
+        "skill": "Application Security",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:5989978617",
+          "adzuna:5974061478"
+        ]
+      },
+      {
+        "skill": "Collaboration",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:5996272974",
+          "adzuna:5996234281"
+        ]
+      },
+      {
+        "skill": "Customer Support",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:6001418680",
+          "adzuna:5999903864"
+        ]
+      },
+      {
+        "skill": "Machine Learning",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:5988076392",
+          "adzuna:5995042698"
+        ]
+      },
+      {
+        "skill": "React",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:5989972318",
+          "adzuna:5988264055"
+        ]
+      },
+      {
+        "skill": "Sales",
+        "count": 2,
+        "share_pct": 2.4390243902439024,
+        "posting_ids": [
+          "adzuna:5989903391",
+          "adzuna:5988271105"
+        ]
+      }
+    ],
+    "relevance_sanity": [
+      {
+        "title": "Senior Manager, Software Development & Engineering Lead (PL)",
+        "kept": false
+      },
+      {
+        "title": "Senior Manager, Software Development & Engineering",
+        "kept": false
+      }
+    ],
+    "ungrounded_numbers": []
+  }
+}
