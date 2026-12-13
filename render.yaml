@@ -1,0 +1,80 @@
+services:
+  - type: web
+    name: scoutline
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ENV
+        sync: false
+      - key: AUTH_MODE
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: COOKIE_SECURE
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        sync: false
+      - key: CHECKPOINT_BACKEND
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: GEMINI_FALLBACK_MODEL
+        sync: false
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
+        sync: false
+      - key: JOOBLE_API_KEY
+        sync: false
+      - key: SIGNUPS_PER_IP_PER_DAY
+        sync: false
+      - key: GUEST_RUNS_PER_DAY
+        sync: false
+      - key: USER_RUNS_PER_DAY
+        sync: false
+      - key: GLOBAL_RUNS_PER_DAY
+        sync: false
+      - key: RUNS_ENABLED
+        sync: false
+      - key: SESSION_TTL_DAYS
+        sync: false
+      - key: API_RUNS_PER_HOUR
+        sync: false
+      - key: API_MAX_CONCURRENT_RUNS
+        sync: false
+      - key: MAX_PARALLEL_BATCHES
+        sync: false
+      - key: LLM_MAX_RPM
+        sync: false
+      - key: LLM_SKILL_EXTRACTION
+        sync: false
+      - key: LANGSMITH_TRACING
+        sync: false
+      - key: LANGSMITH_API_KEY
+        sync: false
+      - key: DEMO_REPLAY
+        sync: false
+      - key: API_DEV_CORS
+        sync: false
+      - key: CHECKPOINT_DB_PATH
+        sync: false
+      - key: STORE_DB_PATH
+        sync: false
+      - key: MAX_PAGES_PER_QUERY
+        sync: false
+      - key: RESULTS_PER_PAGE
+        sync: false
+      - key: MAX_JOB_SOURCE_CALLS
+        sync: false
+      - key: BATCH_SIZE
+        sync: false
+      - key: MIN_UNIQUE_POSTINGS
+        sync: false
+      - key: MAX_BROADEN_RETRIES
+        sync: false
