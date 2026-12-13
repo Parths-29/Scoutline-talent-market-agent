@@ -29,6 +29,11 @@ CAPTIONS = [
     ("salary", "Disclosed pay stays separate from estimates."),
     ("notes", "Assumptions and run notes stay visible."),
     ("download", "The finished brief is available as Markdown."),
+    ("workflow", "Clarify, plan, fetch, analyse, then inspect the brief."),
+    ("api", "FastAPI serves the React interface and its API."),
+    ("graph", "LangGraph checkpoints approvals in SQLite by thread ID."),
+    ("numbers", "Python computes metrics; the model writes the narrative."),
+    ("evidence_flow", "Evidence IDs connect each insight to source postings."),
 ]
 CAPTION_DURATIONS = {
     "landing": 4.0,
@@ -41,6 +46,11 @@ CAPTION_DURATIONS = {
     "salary": 3.2,
     "notes": 3.2,
     "download": 3.2,
+    "workflow": 4.0,
+    "api": 4.0,
+    "graph": 4.0,
+    "numbers": 4.0,
+    "evidence_flow": 4.0,
 }
 
 SELECTORS = {
@@ -53,6 +63,7 @@ SELECTORS = {
     "evidence": 'button:has-text("View evidence")',
     "drawer": '[role="dialog"][aria-labelledby="evidence-title"]',
     "download": 'a:has-text("Download Markdown"), button:has-text("Download Markdown")',
+    "how_it_works": 'button:has-text("How it works")',
 }
 
 
@@ -77,7 +88,10 @@ def validate_dry() -> list[str]:
             hint = next((part for part in pair if part), "")
             if hint and hint not in source:
                 errors.append(f"selector text for {name} not found in frontend source: {hint}")
-    required = {"landing", "clarification", "answer", "approval", "progress", "brief", "evidence", "salary", "notes", "download"}
+    required = {
+        "landing", "clarification", "answer", "approval", "progress", "brief", "evidence",
+        "salary", "notes", "download", "workflow", "api", "graph", "numbers", "evidence_flow",
+    }
     if set(names) != required:
         errors.append("caption scene list does not match the required demo scenes")
     return errors
@@ -180,6 +194,11 @@ async def record(args: argparse.Namespace) -> int:
     async def add_caption(index: int, name: str, duration: float | None = None) -> None:
         duration = duration or CAPTION_DURATIONS[name]
         caption = dict(CAPTIONS)[name]
+        if name == "landing":
+            if args.replay:
+                caption = "Saved replay; no live search or provider calls."
+            elif args.run_label:
+                caption = args.run_label
         begin_ms = max(0, int((time.monotonic() - start_clock) * 1000))
         end_ms = begin_ms + int(duration * 1000)
         caption_lines.extend([str(index), f"{srt_time(begin_ms)} --> {srt_time(end_ms)}", caption, ""])
@@ -190,7 +209,7 @@ async def record(args: argparse.Namespace) -> int:
             print("FastAPI did not become healthy within 60 seconds.")
             return 2
         async with async_playwright() as playwright:
-            browser = await playwright.chromium.launch(headless=args.headless)
+            browser = await playwright.chromium.launch(headless=args.headless, channel=args.channel)
             context = await browser.new_context(
                 viewport={"width": 1440, "height": 900},
                 record_video_dir=str(demo_dir),
@@ -218,6 +237,9 @@ async def record(args: argparse.Namespace) -> int:
 
             request = args.request
             field = page.locator(SELECTORS["request"]).first
+            if args.currency and not args.replay:
+                await page.get_by_role("button", name="Options").first.click()
+                await page.get_by_label("Currency").first.select_option(label=args.currency)
             await field.click()
             await human_type(page, field, request)
             await smooth_click(page, page.locator(SELECTORS["submit"]).first)
@@ -249,7 +271,7 @@ async def record(args: argparse.Namespace) -> int:
                 await title_input.click()
                 await human_type(page, title_input, "Data Analyst II" if args.replay else "Product Engineer")
                 await title_input.press("Enter")
-            await smooth_click(page.get_by_role("button", name="Approve with my edits"))
+            await smooth_click(page, page.get_by_role("button", name="Approve with my edits"))
             marker("progress_start")
             await add_caption(5, "progress", 8)
             await page.locator(".run-stepper").wait_for(state="visible", timeout=20_000)
@@ -260,7 +282,7 @@ async def record(args: argparse.Namespace) -> int:
             marker("brief_appeared")
             marker_data["markers"]["progress_wait_seconds"] = round(marker_data["markers"]["brief_appeared"] - marker_data["markers"]["progress_start"], 3)
             await add_caption(6, "brief", 5)
-            await page.get_by_role("heading", name=re.compile("Austin|Bengaluru|Texas|Engineer|Data Analyst", re.IGNORECASE)).wait_for()
+            await page.locator(".brief-header h1").wait_for(state="visible")
             await page.wait_for_timeout(2500)
             await smooth_scroll_to(page, "h2#summary-heading")
             await page.wait_for_timeout(1200)
@@ -281,7 +303,7 @@ async def record(args: argparse.Namespace) -> int:
                 await page.locator(".evidence-item").nth(4).wait_for(state="visible", timeout=20_000)
                 await page.locator(".evidence-list").evaluate("el => el.scrollTop = Math.min(500, el.scrollHeight)")
                 await page.wait_for_timeout(1700)
-                await smooth_click(page.get_by_role("button", name="Close evidence"))
+                await smooth_click(page, page.get_by_role("button", name="Close evidence"))
             await smooth_scroll_to(page, "#salary-heading")
             await add_caption(8, "salary")
             await page.wait_for_timeout(1500)
@@ -291,7 +313,7 @@ async def record(args: argparse.Namespace) -> int:
                 await smooth_click(page, view_evidence)
                 await page.locator(SELECTORS["drawer"]).wait_for(state="visible")
                 await page.wait_for_timeout(1300)
-                await smooth_click(page.get_by_role("button", name="Close evidence"))
+                await smooth_click(page, page.get_by_role("button", name="Close evidence"))
             await smooth_scroll_to(page, "text=Run notes & assumptions")
             await add_caption(9, "notes")
             run_notes = page.get_by_text("Run notes & assumptions", exact=True)
@@ -302,6 +324,19 @@ async def record(args: argparse.Namespace) -> int:
                 await page.get_by_role("link", name="Download Markdown").click()
             download = await download_info.value
             await download.save_as(downloads / (download.suggested_filename or "market-brief.md"))
+            await smooth_click(page, page.get_by_role("button", name="How it works"))
+            await page.get_by_role("heading", name="How Scoutline works").wait_for(state="visible")
+            await add_caption(11, "workflow")
+            await page.wait_for_timeout(2600)
+            await add_caption(12, "api")
+            await page.wait_for_timeout(2600)
+            await add_caption(13, "graph")
+            await page.wait_for_timeout(2600)
+            await add_caption(14, "numbers")
+            await page.wait_for_timeout(2600)
+            await add_caption(15, "evidence_flow")
+            await page.wait_for_timeout(2600)
+            await smooth_click(page, page.get_by_role("button", name="Close how it works"))
             await smooth_scroll_to(page, ".brief-header")
             await page.wait_for_timeout(3000)
             await page.screenshot(path=str(demo_dir / "final-frame.png"), full_page=False)
@@ -421,9 +456,12 @@ CURSOR_SCRIPT = """() => { window.addEventListener('DOMContentLoaded', () => {})
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--request", default="Engineer, Texas", help="Natural-language request to submit")
+    parser.add_argument("--currency", choices=("USD", "INR", "GBP", "EUR", "CAD"), help="Set the requested output currency in the form")
+    parser.add_argument("--run-label", help="Optional opening caption, such as model availability context")
     parser.add_argument("--replay", action="store_true", help="Use the saved replay instead of live providers")
     parser.add_argument("--dry", action="store_true", help="Validate scenes/selectors/captions without launching a browser")
     parser.add_argument("--headless", action="store_true", help="Run Chromium headlessly (visible by default)")
+    parser.add_argument("--channel", choices=("chrome",), help="Use installed Google Chrome instead of bundled Chromium")
     args = parser.parse_args()
     if args.dry:
         errors = validate_dry()

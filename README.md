@@ -70,6 +70,7 @@ python -m pip install -e ".[demo]"
 playwright install chromium
 python scripts/record_demo.py
 python scripts/record_demo.py --replay
+python scripts/record_demo.py --replay --headless --channel chrome
 python scripts/record_demo.py --request "Data Analyst, Bangalore"
 python scripts/record_demo.py --dry
 ```
