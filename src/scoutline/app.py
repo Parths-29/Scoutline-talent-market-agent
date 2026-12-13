@@ -710,6 +710,13 @@ def create_app(
     @api.get("/api/runs/{thread_id}/download.json")
     def download_json(thread_id: str, request: Request):
         check_run_owner(request, thread_id)
+        if thread_id in _replay_runs:
+            sample = _sample_replay_payload()
+            return Response(
+                content=__import__("json").dumps(sample["brief"], ensure_ascii=False, indent=2),
+                media_type="application/json",
+                headers={"Content-Disposition": f'attachment; filename="scoutline-{thread_id}.json"'},
+            )
         state = _public_state(thread_id, _snapshot(thread_id, graph()))
         if state["status"] != "done":
             raise HTTPException(status_code=409, detail="The brief is not ready for download.")
@@ -718,6 +725,13 @@ def create_app(
     @api.get("/api/runs/{thread_id}/download.md")
     def download_markdown(thread_id: str, request: Request):
         check_run_owner(request, thread_id)
+        if thread_id in _replay_runs:
+            sample = _sample_replay_payload()
+            return Response(
+                content=sample["markdown"],
+                media_type="text/markdown; charset=utf-8",
+                headers={"Content-Disposition": f'attachment; filename="scoutline-{thread_id}.md"'},
+            )
         state = _public_state(thread_id, _snapshot(thread_id, graph()))
         if state["status"] != "done":
             raise HTTPException(status_code=409, detail="The brief is not ready for download.")

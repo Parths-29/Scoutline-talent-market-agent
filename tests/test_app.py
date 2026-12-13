@@ -131,6 +131,29 @@ def test_api_rejects_resume_for_wrong_interrupt_and_unknown_thread(monkeypatch) 
     assert unknown.status_code == 404
 
 
+def test_replay_downloads_use_saved_brief_and_markdown(monkeypatch) -> None:
+    monkeypatch.setenv("AUTH_MODE", "off")
+    monkeypatch.setenv("DEMO_REPLAY", "true")
+    client = TestClient(app_module.create_app(graph_factory=lambda: None))
+    replay = client.post("/api/replay")
+    assert replay.status_code == 202
+    thread_id = replay.json()["thread_id"]
+
+    first_resume = client.post(f"/api/runs/{thread_id}/resume", json={"value": ["Continue"]})
+    second_resume = client.post(f"/api/runs/{thread_id}/resume", json={"value": "approve"})
+    assert first_resume.json()["status"] == "paused"
+    assert second_resume.json()["status"] == "done"
+
+    json_response = client.get(f"/api/runs/{thread_id}/download.json")
+    markdown_response = client.get(f"/api/runs/{thread_id}/download.md")
+    assert json_response.status_code == 200
+    assert json_response.json()["role"] == "Data Analyst"
+    assert "attachment; filename=" in json_response.headers["content-disposition"]
+    assert markdown_response.status_code == 200
+    assert "attachment; filename=" in markdown_response.headers["content-disposition"]
+    assert "Talent market brief" in markdown_response.text
+
+
 def test_clear_request_and_per_ip_rate_limit(monkeypatch) -> None:
     monkeypatch.setenv("API_RUNS_PER_HOUR", "1")
     app_module._run_starts.clear()
