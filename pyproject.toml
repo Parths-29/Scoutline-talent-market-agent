@@ -28,6 +28,7 @@ mongo-checkpointer = [
   "langchain-mongodb==0.8.0",
   "pymongo==4.18.2",
 ]
+demo = ["playwright==1.66.0"]
 
 [dependency-groups]
 dev = ["pytest==9.0.2", "ruff==0.14.10", "mongomock==4.3.0"]

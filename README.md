@@ -59,6 +59,26 @@ uvicorn scoutline.app:app --reload
 
 Open <http://localhost:8000/>. Rebuild the frontend after changing its source. For an offline UI walkthrough, set `DEMO_REPLAY=true` before starting FastAPI; replay mode uses saved Bangalore data, makes no live provider calls, and is labelled as a replay in the UI. Do not present replay data as a live market sample.
 
+### Recording a demo video
+
+The optional Playwright recorder starts FastAPI against the built frontend and
+saves its video, captions, markers, and Markdown download under `data/demo/`.
+Install the recorder and Chromium once, then run it from the repository root:
+
+```powershell
+python -m pip install -e ".[demo]"
+playwright install chromium
+python scripts/record_demo.py
+python scripts/record_demo.py --replay
+python scripts/record_demo.py --request "Data Analyst, Bangalore"
+python scripts/record_demo.py --dry
+```
+
+Live recording runs the primary-model preflight before opening the browser and
+stops if that model is unavailable. `--replay` uses the saved sample without
+provider calls; describe the recording as a replay when uploading. Files land
+in the ignored `data/demo/` directory. Upload a reviewed recording as **Unlisted**.
+
 When a model or service is temporarily unavailable, Scoutline can continue in degraded mode with deterministic calculations and a clearly labelled narrative fallback; the market numbers remain based on the saved search results. If a run ends in a retryable error, use **Retry** in the UI to resume from its saved checkpoint. For live sample generation, use only a healthy run after the primary-model preflight passes.
 
 ## HTTP API
