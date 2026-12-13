@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:mock": "vite --mode mock",
+    "dev:mock": "cross-env VITE_USE_MOCK=true VITE_AUTH_MODE=guest vite --mode mock",
     "build": "tsc -b && vite build",
+    "build:mock": "cross-env VITE_USE_MOCK=true VITE_AUTH_MODE=guest vite build --mode mock",
     "type-check": "tsc -b --pretty",
     "lint": "eslint ."
   },
@@ -31,6 +32,7 @@
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
+    "cross-env": "^10.1.0",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^5.2.0",
     "eslint-plugin-react-refresh": "^0.4.24",

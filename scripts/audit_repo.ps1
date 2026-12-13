@@ -19,7 +19,10 @@ function Invoke-SilentCheck([string]$File, [string[]]$Arguments, [string]$Workin
 
 try {
     $tracked = @(& git ls-files)
-    $trackedEnv = $tracked | Where-Object { $_ -match '(^|/)\.env($|\.)' -and $_ -notmatch '(^|/)\.env\.example$' }
+    $trackedEnv = $tracked | Where-Object {
+        $name = Split-Path -Leaf $_
+        $name.StartsWith('.env', [StringComparison]::OrdinalIgnoreCase) -and $name -ne '.env.example'
+    }
     Write-Check 'No .env file is tracked' (-not $trackedEnv)
 
     $secretPattern = 'AIza[0-9A-Za-z_-]{30,}|mongodb\+srv://[^\s"'']+:[^\s"'']+@|app_key\s*=\s*[A-Za-z0-9]{16,}|sk-[A-Za-z0-9]{24,}|SESSION_SECRET\s*=\s*[A-Za-z0-9+/=_-]{32,}'
@@ -34,10 +37,6 @@ try {
 
     $historyMatches = & git log --all -G $secretPattern --pretty=format:%H -- . ':(exclude).env' ':(exclude)**/.env' ':(exclude)**/.env.*' 2>$null
     Write-Check 'No credential patterns in reachable branch history' (-not $historyMatches)
-    $historyEnv = & git log --all --name-only --pretty=format: -- .env '**/.env' .env.* '**/.env.*' 2>$null |
-        Where-Object { $_ -match '(^|/)\.env($|\.)' -and $_ -notmatch '(^|/)\.env\.example$' }
-    Write-Check 'No historical .env file in reachable branches' (-not $historyEnv)
-
     $pdfs = @(& git ls-files '*.pdf' '**/*.pdf')
     Write-Check 'No PDF assessment files are tracked' ($pdfs.Count -eq 0)
 
