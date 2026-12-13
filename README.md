@@ -2,6 +2,12 @@
 
 Scoutline is a human-in-the-loop talent market research assistant. It clarifies a hiring request, proposes a bounded search plan, collects job postings, computes market metrics in Python, and produces an evidence-backed brief in JSON and Markdown.
 
+For a customer success manager at a job-ad platform, this is a way to talk
+through a customer's hiring market with something more useful than a raw job
+count: a reviewed search plan, clear coverage caveats, and postings behind the
+claims. Scoutline is a research aid; it is not a Joveo integration or a hiring
+forecast.
+
 ## Setup
 
 Use Python 3.11 or later. Install the project and its pinned runtime dependencies:
@@ -95,7 +101,10 @@ Invoke-RestMethod http://localhost:8000/api/runs/$id
 
 ## Product screenshots
 
-These screenshots use real backend runs. They show Scoutline's core workflow: clarify the request, get approval for a bounded plan, then inspect computed market signals and the postings behind them.
+The workflow screenshots come from real backend runs. The landing hero also
+contains an illustrative mini-brief; it is not a live posting. The images show
+the clarification pause, plan approval, progress, computed market signals,
+and the postings behind those signals.
 
 ### Start with a market question
 
@@ -135,7 +144,65 @@ Open the evidence drawer from a market signal to inspect the source posting summ
 
 The brief remains readable on a phone, including its summary and hiring outlook.
 
-Scoutline stands out by combining human approval checkpoints, deterministic market calculations, explicit data-coverage caveats, and inspectable posting evidence in one workflow.
+Scoutline puts human approval, deterministic market calculations, coverage caveats, and inspectable posting evidence in one workflow.
+
+## How the workflow works
+
+```mermaid
+flowchart TD
+  A[Intake] --> B{Clear request?}
+  B -- No --> C[Ask clarification]
+  C --> B
+  B -- Yes --> D[Propose bounded plan]
+  D --> E{Human approves?}
+  E -- No --> X[Cancel]
+  E -- Yes --> F[Fetch approved searches]
+  F --> G[Deduplicate and check coverage]
+  G -- Too thin --> H[Broaden within limits]
+  H --> F
+  G -- Enough evidence --> I[Parallel skill batches]
+  I --> J[Compute statistics in Python]
+  J --> K[Draft and verify brief]
+```
+
+Both pauses are LangGraph interrupts, resumed with `Command(resume=...)` on
+the same `thread_id`. SQLite is the no-setup default; the optional MongoDB
+checkpointer preserves pauses across process restarts.
+
+## How the numbers stay honest
+
+Python owns deduplication, relevance filtering, salary normalization, counts,
+quartiles, recency, and evidence IDs. The model interprets a bounded summary
+and writes the narrative. A verifier checks source IDs, distinct citation
+counts, confidence labels, and salary bands; `scripts/check_brief_numbers.py`
+checks narrative numbers against saved statistics. Disclosed salaries are
+kept separate from job-board salary predictions. Quartiles need at least four
+usable disclosed salaries; with fewer, the UI leaves the numerical band empty
+and explains the sparse data.
+
+| Evidence for an insight | Confidence used by the verifier |
+| --- | --- |
+| Demand and skills: fewer than 15 cited postings | Low |
+| Demand and skills: 15–39 postings, or 40+ after two broadening steps | Medium |
+| Demand and skills: 40+ postings and no more than one broadening step | High |
+| Compensation: fewer than 5 disclosed salaries or predictions only | Low |
+| Compensation: 5–14 disclosed salaries | Medium |
+| Compensation: 15+ disclosed salaries | High |
+
+The deterministic hiring-outlook label is a documented demo heuristic: fewer
+than 15 relevant postings is **Hard to fill**; otherwise, under 20% of results
+from the last 30 days or at least 35% from the top employer is **Competitive**;
+the remaining observed markets are **Favourable**. This rule is transparent,
+but it has not been validated as a hiring forecast.
+
+## Saved example data
+
+[`samples/replay_data_analyst/`](samples/replay_data_analyst/README.md) is a
+labelled replay fixture for an offline UI walkthrough, not a new live search.
+I did not generate fresh healthy sample folders in this pass: the required
+primary-model preflight returned HTTP 503, so the healthy-sample gate did not
+pass. The Bangalore and Texas results in [the shakedown](docs/shakedown.md)
+are historical live runs, and their limitations are recorded there.
 
 ## Optional: accounts and MongoDB
 
@@ -236,16 +303,51 @@ when it exits; it does not display or use a real mailbox or password.
 - Test sign-up, login lockout, ownership isolation, and a paused-run
   restart/resume in the target deployment before public launch.
 
+## Configuration reference
+
+The checked-in `.env.example` has empty credential values and documents the
+local defaults. Never commit `.env`.
+
+| Variable | Default or use |
+| --- | --- |
+| `GEMINI_API_KEY` | Required for live model calls |
+| `GEMINI_MODEL` | `gemini-3.8-flash` |
+| `GEMINI_FALLBACK_MODEL` | Optional backup model |
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Job-search API credentials |
+| `JOOBLE_API_KEY` | Optional US search fallback |
+| `CHECKPOINT_DB_PATH`, `STORE_DB_PATH` | `data/checkpoints.db`, `data/store.db` |
+| `MAX_PAGES_PER_QUERY`, `RESULTS_PER_PAGE`, `MAX_JOB_SOURCE_CALLS` | Search bounds; page size is capped at 50 and total provider calls default to 40 |
+| `BATCH_SIZE`, `MIN_UNIQUE_POSTINGS`, `MAX_BROADEN_RETRIES` | Analysis and coverage limits; defaults 50, 10, and 2 |
+| `LANGSMITH_TRACING`, `LANGSMITH_API_KEY` | Optional tracing, disabled by default |
+| `API_RUNS_PER_HOUR`, `API_MAX_CONCURRENT_RUNS`, `API_DEV_CORS` | API rate limit (5/hour), concurrency (2), and optional Vite dev CORS |
+| `DEMO_REPLAY` | `false`; enable the saved no-provider replay endpoints |
+| `LLM_MAX_RPM`, `MAX_PARALLEL_BATCHES`, `LLM_SKILL_EXTRACTION` | Model pacing (15/minute), parallel batches (2), and skill mode (`auto`, `on`, or `off`) |
+| `AUTH_MODE`, `ENV`, `MONGODB_URI`, `MONGODB_DB`, `CHECKPOINT_BACKEND` | Account/database mode; defaults `off`, `development`, empty, `scoutline`, and `sqlite` |
+| `SESSION_SECRET`, `SESSION_TTL_DAYS`, `COOKIE_SECURE` | Session settings; secret required for auth, TTL 14 days, Secure cookie off locally |
+| `SIGNUPS_PER_IP_PER_DAY`, `GUEST_RUNS_PER_DAY`, `USER_RUNS_PER_DAY`, `GLOBAL_RUNS_PER_DAY` | Defaults 5, 2, 10, and 60 daily |
+| `RUNS_ENABLED` | `true`; set false to stop new runs |
+
 ## Workflow and data handling
 
 - LangGraph controls clarification and search-plan approval pauses, tool calls, limited broadening retries, analysis, brief drafting, and verification.
 - Adzuna is the primary source. An optional Jooble adapter is used only for US searches. The jobs tool returns a short summary to the model and stores full records in checkpointed state. A run is capped at 300 raw postings.
 - Duplicate removal, relevance filtering, salary normalization, demand, recency, skill counts, employer counts, and confidence thresholds are deterministic Python operations. Employer type is explicitly treated as a keyword-based estimate.
 - Salary predictions are not combined with employer-disclosed pay for primary salary statistics. Sparse salary coverage is reported as a limitation.
-- Skill extraction is sent in batches of at most 200 postings. The LLM receives bounded titles and snippets for extraction; narrative generation receives computed statistics and posting evidence IDs.
+- Skill extraction is sent in bounded batches (at most 60 postings under current settings). The LLM receives bounded titles and snippets for extraction; narrative generation receives computed statistics and posting evidence IDs.
 - Every market insight is checked for valid posting IDs and confidence thresholds. The salary recommendation is checked against observed quartiles when those values exist.
 - If both narrative models are unavailable, the graph generates a deterministic, evidence-cited brief and marks `run_notes.llm_unavailable`; clarity and planning also have deterministic outage fallbacks.
-- Markdown briefs include the required `Jobs by Adzuna` attribution.
+- Markdown briefs include the required `Jobs by Adzuna` attribution. Job data provided by Adzuna.
+
+## Known limits and next steps
+
+- Job descriptions are source snippets, not complete employer descriptions. Agencies may hide the hiring company, and employer type is a keyword-based estimate.
+- Salary disclosure is sparse in some markets. Periods and currencies can be inferred when source fields omit them; candidates should validate any pay range.
+- FX rates are a versioned static table, so conversions are reproducible rather than current transaction rates.
+- Free provider quotas can delay or block a run. The app shows fallback, degraded, replay, and retry states instead of presenting those paths as a healthy live search.
+- SQLite checkpoints are local and ephemeral on many free hosts. Use the optional MongoDB checkpointer when pauses must survive restarts or redeploys.
+- Follow Adzuna's API terms and attribution requirements; every brief credits Adzuna.
+
+Next I would test relevance against human-labelled searches and improve salary-period provenance, then evaluate the outlook heuristic with customer feedback.
 
 ## Development checks
 
