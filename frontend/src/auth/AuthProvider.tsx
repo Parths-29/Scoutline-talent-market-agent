@@ -105,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const openAuthPreview = useCallback((scenario: AuthPreviewScenario, reason?: string) => {
     if (!preview) return;
-    setPreviewFormMode(scenario === "signup" || scenario === "signup-code" ? "signup" : "login");
+    setPreviewFormMode(scenario === "signup" ? "signup" : "login");
     setPreviewScenario(scenario);
     setAuthReason(reason ?? (scenario === "guest-limit" ? "You've used today's guest runs" : undefined));
     setAuthOpen(true);

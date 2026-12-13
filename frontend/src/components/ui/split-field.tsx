@@ -55,6 +55,8 @@ export interface SplitFieldProps {
   onPassword: (login: { email: string; password: string }) => boolean | string | Promise<boolean | string>
   /** Return true when accepted, or a message string when rejected. */
   onCode: (code: string) => boolean | string | Promise<boolean | string>
+  /** Skip the code phase after a successful password check. */
+  skipCode?: boolean
   /** Called when the boxes have joined and the check mark is drawn. */
   onDone?: () => void
   /** Called when the person presses "Forgot password?". Without it the link is not shown. */
@@ -155,6 +157,7 @@ function Stack({ lines, id, children }: { lines: string[]; id: string; children:
 export function SplitField({
   onPassword,
   onCode,
+  skipCode = false,
   onDone,
   onForgot,
   onResend,
@@ -239,7 +242,7 @@ export function SplitField({
   /** Which input is in use. */
   const step = split || accepted ? "code" : "login"
   /** Which words are shown. They change while the dots line up, so nothing else moves during the cut. */
-  const said = gathering || step === "code" ? "code" : "login"
+  const said = !skipCode && (gathering || step === "code") ? "code" : "login"
   const busy = phase === "checking" || gathering || phase === "splitting" || phase === "verifying" || closing || phase === "done"
   const error = phase === "denied" || phase === "rejected"
 
@@ -298,6 +301,12 @@ export function SplitField({
       shake()
       setMessage(typeof result === "string" && result ? result : copy.wrongPassword)
       wipeTimer.current = later(520, () => setPassword(""), true)
+      return
+    }
+    if (skipCode) {
+      setPhase("joining")
+      later(520, () => setPhase("done"))
+      later(520 + 400, () => onDone?.(), true)
       return
     }
     setPhase("gathering")
@@ -765,7 +774,7 @@ export function SplitField({
                   transition={{ duration: reduced ? 0 : 0.34, delay: reduced ? 0 : 0.28, ease: [0.3, 0, 0.1, 1] }}
                 />
               </svg>
-              {copy.verified}
+            {copy.verified}
             </motion.div>
           )}
 
@@ -813,7 +822,7 @@ export function SplitField({
         </div>
 
         <div className={`col-start-2 row-start-1 ${soft}`}>
-          {said === "code" ? (
+          {!skipCode && said === "code" ? (
             <button
               type="button"
               disabled={phase !== "code" || resent}
@@ -891,7 +900,7 @@ export function SplitField({
 
       <div className={`mt-5 flex min-h-5 justify-center text-sm ${soft} ${phase === "returning" ? "pointer-events-none" : ""}`}>
         <Swap id={said} className="block">
-          {said === "code" ? (
+          {!skipCode && said === "code" ? (
             <button
               type="button"
               disabled={phase !== "code"}

@@ -19,7 +19,6 @@ const mockAuthMode = configuredMockAuthMode === "guest" || configuredMockAuthMod
   ? configuredMockAuthMode
   : "off";
 const MOCK_USER_KEY = "scoutline:mock-auth-user";
-const MOCK_CHALLENGE_KEY = "scoutline:mock-auth-challenge";
 const MOCK_USAGE_PREFIX = "scoutline:mock-auth-usage:";
 
 export type AuthMode = "off" | "guest" | "required";
@@ -32,7 +31,7 @@ export interface AuthUser {
 
 export interface AuthQuota {
   used: number;
-  limit: number;
+  limit: number | null;
   resets_at: string;
 }
 
@@ -96,19 +95,14 @@ function errorFromBody(body: unknown, status: number): ApiError {
   const message = typeof root.detail === "string" ? root.detail
     : typeof detail.message === "string" ? detail.message
       : typeof root.message === "string" ? root.message
-        : code === "invalid_credentials" ? "Email or password is incorrect."
+        : code === "invalid_credentials" ? "Email or password is wrong"
           : code === "email_already_registered" ? "That email is already registered. Log in instead."
-            : code === "invalid_code" ? "That code is invalid. Check it and try again."
-              : code === "challenge_expired" || code === "invalid_challenge" ? "That code has expired. Request a new one."
-                : code === "attempts_exhausted" ? "Too many attempts. Request a new code and try again."
-                  : code === "resend_cooldown" ? "Please wait before requesting another code."
-                    : code === "resend_limit" ? "You’ve reached the code resend limit. Try again later."
-                      : code === "email_delivery_failed" ? "We couldn’t send your email. Please try again shortly."
-                        : code === "runs_disabled" ? "Scoutline is paused for now. Please try again later."
-                          : code === "auth_required" ? "Sign in to keep scouting."
-                            : code === "quota_exceeded" ? "You’ve reached today’s scouting limit."
-                                : code === "auth_rate_limited" ? "Too many attempts. Please wait a moment and try again."
-                              : `Request failed (${status})`;
+            : code === "signup_rate_limited" ? "Too many new accounts from this network today. Try again tomorrow."
+              : code === "login_rate_limited" || code === "auth_rate_limited" ? "Too many sign-in attempts. Wait a little and try again."
+                : code === "runs_disabled" ? "Scoutline is paused for now. Please try again later."
+                  : code === "auth_required" ? "Sign in to keep scouting."
+                    : code === "quota_exceeded" ? "You’ve reached today’s scouting limit."
+                      : `Request failed (${status})`;
   const limit = typeof detail.limit === "number" ? detail.limit
     : typeof root.limit === "number" ? root.limit : undefined;
   const resetsAt = typeof detail.resets_at === "string" ? detail.resets_at
@@ -177,35 +171,8 @@ function readMockUsage(user: AuthUser | null): number {
 }
 
 function mockQuota(user: AuthUser | null, mode: AuthMode): AuthQuota {
-  const limit = user && !user.guest ? 10 : mode === "guest" ? 2 : 0;
+  const limit = user ? (user.guest ? (mode === "guest" ? 2 : null) : 10) : null;
   return { used: readMockUsage(user), limit, resets_at: mockResetTime() };
-}
-
-function storeMockChallenge(challenge: { id: string; email: string; attempts: number; resentAt: number }): void {
-  sessionStorage.setItem(MOCK_CHALLENGE_KEY, JSON.stringify(challenge));
-}
-
-function readMockChallenge(): { id: string; email: string; attempts: number; resentAt: number } | null {
-  const stored = sessionStorage.getItem(MOCK_CHALLENGE_KEY);
-  if (!stored) return null;
-  const parsed: unknown = JSON.parse(stored);
-  if (
-    !isRecord(parsed)
-    || typeof parsed.id !== "string"
-    || typeof parsed.email !== "string"
-    || typeof parsed.attempts !== "number"
-    || typeof parsed.resentAt !== "number"
-  ) {
-    sessionStorage.removeItem(MOCK_CHALLENGE_KEY);
-    return null;
-  }
-  return { id: parsed.id, email: parsed.email, attempts: parsed.attempts, resentAt: parsed.resentAt };
-}
-
-function mockChallenge(email: string): { challenge_id: string } {
-  const id = `mock-challenge-${Date.now().toString(36)}`;
-  storeMockChallenge({ id, email, attempts: 0, resentAt: Date.now() });
-  return { challenge_id: id };
 }
 
 function mapAuthUser(value: unknown): AuthUser {
@@ -230,16 +197,20 @@ export async function getAuthMe(): Promise<AuthMe> {
   if (mode !== "off" && mode !== "guest" && mode !== "required") {
     throw new ApiError("The authentication status response had an unsupported mode.", 502);
   }
-  const user = response.user == null ? null : mapAuthUser(response.user);
   const quotaValue = isRecord(response.quota) ? response.quota : null;
   if (
     !quotaValue
     || typeof quotaValue.used !== "number"
-    || typeof quotaValue.limit !== "number"
+    || (typeof quotaValue.limit !== "number" && quotaValue.limit !== null)
     || typeof quotaValue.resets_at !== "string"
   ) {
     throw new ApiError("The authentication status response did not include a valid quota.", 502);
   }
+  const user = response.user == null
+    ? mode === "guest" && quotaValue.limit !== null
+      ? { id: "guest-session", email: null, guest: true }
+      : null
+    : mapAuthUser(response.user);
   return {
     user,
     mode,
@@ -247,89 +218,44 @@ export async function getAuthMe(): Promise<AuthMe> {
   };
 }
 
-export async function signUp(email: string, password: string): Promise<{ challenge_id: string }> {
+function mockAccount(email: string): AuthUser {
+  const normalized = email.trim().toLowerCase();
+  return { id: `mock-user-${normalized}`, email: normalized, guest: false };
+}
+
+export async function signUp(email: string, password: string): Promise<AuthUser> {
   if (mockEnabled) {
     await mockDelay();
     if (email.trim().toLowerCase() === "taken@example.com") {
-      throw new ApiError("That email is already registered.", 409, { code: "email_taken" });
+      throw new ApiError("That email is already registered. Log in instead.", 409, { code: "email_already_registered" });
     }
-    return mockChallenge(email.trim());
-  }
-  const response = await request<Record<string, unknown>>("/api/auth/signup", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
-  });
-  const challengeId = response.challenge_id ?? response.challengeId;
-  if (typeof challengeId !== "string") throw new ApiError("The signup response did not include a challenge.", 502);
-  return { challenge_id: challengeId };
-}
-
-export async function logIn(email: string, password: string): Promise<{ challenge_id: string }> {
-  if (mockEnabled) {
-    await mockDelay();
-    if (password === "wrong" || password === "wrong123") {
-      throw new ApiError("Email or password is wrong", 401, { code: "invalid_credentials" });
-    }
-    return mockChallenge(email.trim());
-  }
-  const response = await request<Record<string, unknown>>("/api/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
-  });
-  const challengeId = response.challenge_id ?? response.challengeId;
-  if (typeof challengeId !== "string") throw new ApiError("The login response did not include a challenge.", 502);
-  return { challenge_id: challengeId };
-}
-
-export async function verifyAuthCode(challengeId: string, code: string): Promise<AuthUser> {
-  if (mockEnabled) {
-    await mockDelay(280);
-    const challenge = readMockChallenge();
-    if (!challenge || challenge.id !== challengeId) {
-      throw new ApiError("This verification has expired. Start again to request a new code.", 400);
-    }
-    if (code !== "123456") {
-      challenge.attempts += 1;
-      storeMockChallenge(challenge);
-      if (challenge.attempts >= 5) throw new ApiError("Too many attempts. Please start again.", 429);
-      throw new ApiError("That code did not match. Try again.", 401, { code: "invalid_code" });
-    }
-    const user: AuthUser = {
-      id: `mock-user-${challenge.email.toLowerCase()}`,
-      email: challenge.email,
-      guest: false,
-    };
+    void password;
+    const user = mockAccount(email);
     sessionStorage.setItem(MOCK_USER_KEY, JSON.stringify(user));
-    sessionStorage.removeItem(MOCK_CHALLENGE_KEY);
     return user;
   }
-  const response = await request<Record<string, unknown>>("/api/auth/verify", {
+  const response = await request<{ user: unknown }>("/api/auth/signup", {
     method: "POST",
-    body: JSON.stringify({ challenge_id: challengeId, code }),
+    body: JSON.stringify({ email: email.trim(), password }),
   });
   return mapAuthUser(response.user);
 }
 
-export async function resendAuthCode(challengeId: string): Promise<{ ok: true }> {
+export async function logIn(email: string, password: string): Promise<AuthUser> {
   if (mockEnabled) {
-    await mockDelay(150);
-    const challenge = readMockChallenge();
-    if (!challenge || challenge.id !== challengeId) {
-      throw new ApiError("This verification has expired. Start again to request a new code.", 400);
+    await mockDelay();
+    if (password === "wrong") {
+      throw new ApiError("Email or password is wrong", 401, { code: "invalid_credentials" });
     }
-    if (Date.now() - challenge.resentAt < 700) {
-      throw new ApiError("Please wait a moment before requesting another code.", 429, { code: "resend_cooldown" });
-    }
-    challenge.resentAt = Date.now();
-    storeMockChallenge(challenge);
-    return { ok: true };
+    const user = mockAccount(email);
+    sessionStorage.setItem(MOCK_USER_KEY, JSON.stringify(user));
+    return user;
   }
-  const response = await request<Record<string, unknown>>("/api/auth/resend", {
+  const response = await request<{ user: unknown }>("/api/auth/login", {
     method: "POST",
-    body: JSON.stringify({ challenge_id: challengeId }),
+    body: JSON.stringify({ email: email.trim(), password }),
   });
-  if (response.ok === true || response.sent === "true") return { ok: true };
-  throw new ApiError("The code resend request did not complete.", 502);
+  return mapAuthUser(response.user);
 }
 
 export async function continueAsGuest(): Promise<AuthUser> {
@@ -358,7 +284,6 @@ export async function logOut(): Promise<void> {
   if (mockEnabled) {
     await mockDelay();
     sessionStorage.removeItem(MOCK_USER_KEY);
-    sessionStorage.removeItem(MOCK_CHALLENGE_KEY);
     return;
   }
   await request("/api/auth/logout", { method: "POST" });
@@ -412,45 +337,34 @@ export async function getAuthHistory(): Promise<AuthHistoryRun[]> {
       },
     ];
   }
-  const response = await request<unknown>("/api/me/runs");
-  const items = Array.isArray(response)
-    ? response
-    : isRecord(response) && Array.isArray(response.runs)
-      ? response.runs
-      : null;
-  if (!items) throw new ApiError("The run history response was not a list.", 502);
-  return items.map((item): AuthHistoryRun => {
+  const response = await request<{ runs: unknown[] }>("/api/me/runs");
+  if (!Array.isArray(response.runs)) throw new ApiError("The run history response did not include a run list.", 502);
+  return response.runs.map((item): AuthHistoryRun => {
     if (!isRecord(item)) {
       throw new ApiError("A run history item was incomplete.", 502);
     }
-    const summary = isRecord(item.summary) ? item.summary : item;
-    const relevantPostings = summary.relevant_postings ?? summary.relevant_postings_count;
-    const confidence = summary.confidence
-      ?? (Array.isArray(summary.confidence_tags) ? summary.confidence_tags.join(", ") : undefined);
     if (
       typeof item.thread_id !== "string"
       || typeof item.request !== "string"
       || typeof item.created_at !== "string"
       || typeof item.status !== "string"
-      || typeof summary.role !== "string"
-      || typeof summary.location !== "string"
-      || typeof summary.outlook !== "string"
-      || typeof relevantPostings !== "number"
-      || typeof confidence !== "string"
     ) {
       throw new ApiError("A run history item did not match the supported response shape.", 502);
     }
+    const confidenceTags = Array.isArray(item.confidence_tags)
+      ? item.confidence_tags.filter((tag): tag is string => typeof tag === "string")
+      : [];
     return {
       thread_id: item.thread_id,
       request: item.request,
       created_at: item.created_at,
       status: item.status,
       summary: {
-        role: summary.role,
-        location: summary.location,
-        outlook: summary.outlook,
-        relevant_postings: relevantPostings,
-        confidence,
+        role: typeof item.role === "string" ? item.role : "Research in progress",
+        location: typeof item.location === "string" ? item.location : "Location pending",
+        outlook: typeof item.outlook === "string" ? item.outlook : "In progress",
+        relevant_postings: typeof item.relevant_postings_count === "number" ? item.relevant_postings_count : 0,
+        confidence: confidenceTags.length ? confidenceTags.join(", ") : "—",
       },
     };
   });
@@ -504,10 +418,10 @@ function mapEvidence(item: ApiEvidencePosting): EvidencePosting {
     uid: item.uid,
     title: item.title,
     company: item.company,
-    location_display: item.location_display ?? item.location ?? "Location not provided",
-    created: item.created ?? item.posted ?? null,
-    redirect_url: item.redirect_url ?? item.url ?? "#",
-    description_snippet: item.description_snippet ?? item.snippet ?? "No description snippet is available.",
+    location_display: item.location,
+    created: item.posted,
+    redirect_url: item.url,
+    description_snippet: item.snippet,
     salary_text: item.salary_text ?? null,
   };
 }
@@ -525,26 +439,7 @@ export function getDownloadUrl(threadId: string | undefined, format: "json" | "m
 }
 
 export function normalizeBriefPayload(payload: BriefPayload): NormalizedBriefPayload {
-  if ("brief" in payload) {
-    return {
-      ...payload,
-      evidence: payload.evidence
-        ? Object.fromEntries(Object.entries(payload.evidence).map(([uid, item]) => [uid, mapEvidence(item)]))
-        : undefined,
-      download_json_url: payload.download_json_url,
-      download_markdown_url: payload.download_markdown_url,
-    };
-  }
-  return {
-    brief: payload.market_brief,
-    stats: payload.market_stats,
-    evidence: payload.evidence
-      ? Object.fromEntries(Object.entries(payload.evidence).map(([uid, item]) => [uid, mapEvidence(item)]))
-      : undefined,
-    thread_id: payload.thread_id,
-    markdown: payload.markdown,
-    replay: payload.replay,
-  };
+  return payload;
 }
 
 function mappedProgress(response: ApiRunResponse, current: RunSnapshot): UiProgressItem[] {

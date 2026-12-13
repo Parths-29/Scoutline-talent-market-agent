@@ -29,9 +29,7 @@ export default function AuthPreviewControls() {
       <div>
         <button type="button" onClick={() => openAuthPreview("login")}>Login</button>
         <button type="button" onClick={() => openAuthPreview("signup")}>Signup</button>
-        <button type="button" onClick={() => openAuthPreview("signup-code")}>Signup code step</button>
         <button type="button" onClick={() => openAuthPreview("wrong-password")}>Wrong password</button>
-        <button type="button" onClick={() => openAuthPreview("wrong-code")}>Wrong code</button>
         <button type="button" onClick={() => openAuthPreview("guest-limit")}>Guest limit</button>
         <button type="button" onClick={() => void previewSignIn()}>Signed-in header</button>
         <button type="button" onClick={() => void previewOpenHistory()}>Signed-in + history</button>

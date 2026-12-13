@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import type { AuthMe } from "../lib/api";
 
-export type AuthPreviewScenario = "login" | "signup" | "signup-code" | "wrong-password" | "wrong-code" | "guest-limit";
+export type AuthPreviewScenario = "login" | "signup" | "wrong-password" | "guest-limit";
 
 export interface AuthContextValue extends AuthMe {
   loading: boolean;

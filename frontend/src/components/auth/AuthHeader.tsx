@@ -22,9 +22,9 @@ export default function AuthHeader() {
 
   if (loading || mode === "off") return null;
 
-  const guest = mode === "guest" && (!user || user.guest);
+  const guest = mode === "guest" && user?.guest === true;
   const signInRequired = !user || (user.guest && !guest);
-  const runsLeft = Math.max(0, quota.limit - quota.used);
+  const runsLeft = Math.max(0, (quota.limit ?? 0) - quota.used);
   const initial = user?.email?.trim().charAt(0).toUpperCase() || "S";
 
   return (

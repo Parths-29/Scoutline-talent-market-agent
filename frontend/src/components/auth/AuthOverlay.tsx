@@ -3,13 +3,7 @@ import { Compass, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SplitField from "../ui/split-field";
-import {
-  continueAsGuest,
-  logIn,
-  resendAuthCode,
-  signUp,
-  verifyAuthCode,
-} from "../../lib/api";
+import { continueAsGuest, logIn, signUp } from "../../lib/api";
 import type { AuthMode, AuthUser } from "../../lib/api";
 import type { AuthPreviewScenario } from "../../auth/AuthContext";
 
@@ -27,12 +21,6 @@ interface AuthOverlayProps {
 
 function messageFrom(error: unknown): string {
   return error instanceof Error ? error.message : "Authentication could not be completed. Try again.";
-}
-
-function maskEmail(email: string): string {
-  const [name, domain] = email.split("@");
-  if (!name || !domain) return email;
-  return `${name.slice(0, 1)}${"*".repeat(Math.max(2, name.length - 1))}@${domain}`;
 }
 
 function setInputValue(input: HTMLInputElement, value: string): void {
@@ -56,10 +44,8 @@ export default function AuthOverlay({
   const dialogRef = useRef<HTMLElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
   const pageLock = useRef<{ root: HTMLElement | null; inert: boolean; overflow: string } | null>(null);
-  const verifiedUser = useRef<AuthUser | null>(null);
+  const pendingUser = useRef<AuthUser | null>(null);
   const [formMode, setFormMode] = useState<"login" | "signup">("login");
-  const [email, setEmail] = useState("");
-  const [challengeId, setChallengeId] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
   const [guestBusy, setGuestBusy] = useState(false);
   const [guestError, setGuestError] = useState("");
@@ -67,11 +53,9 @@ export default function AuthOverlay({
   useEffect(() => {
     if (!open) return;
     setFormMode(initialFormMode);
-    setEmail("");
-    setChallengeId("");
     setIsVerifying(false);
     setGuestError("");
-    verifiedUser.current = null;
+    pendingUser.current = null;
   }, [initialFormMode, open, previewScenario]);
 
   useEffect(() => {
@@ -88,15 +72,9 @@ export default function AuthOverlay({
       const passwordInput = dialogRef.current?.querySelector<HTMLInputElement>('input[name="password"]');
       if (!form || !emailInput || !passwordInput) return;
       setInputValue(emailInput, "scoutline@example.com");
-      setInputValue(passwordInput, previewScenario === "wrong-password" ? "wrong123" : "password123");
+      setInputValue(passwordInput, previewScenario === "wrong-password" ? "wrong" : "password123");
       window.setTimeout(() => {
         form.requestSubmit();
-        if (previewScenario === "wrong-code") {
-          window.setTimeout(() => {
-            const codeInput = dialogRef.current?.querySelector<HTMLInputElement>('input[name="code"]');
-            if (codeInput) setInputValue(codeInput, "000000");
-          }, 1400);
-        }
       }, 30);
     }, 60);
     return () => window.clearTimeout(timer);
@@ -168,41 +146,21 @@ export default function AuthOverlay({
 
   const onPassword = useCallback(async (login: { email: string; password: string }): Promise<boolean | string> => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(login.email)) return "Enter a valid email address.";
-    if (login.password.length < 8) return "Use a password with at least 8 characters.";
+    if (login.password.length < 8 && !(import.meta.env.VITE_USE_MOCK === "true" && formMode === "login" && login.password === "wrong")) {
+      return "Use a password with at least 8 characters.";
+    }
     if (login.password.length > 128) return "Use a password with no more than 128 characters.";
-    setEmail(login.email);
     try {
-      const challenge = formMode === "signup"
+      setIsVerifying(true);
+      pendingUser.current = formMode === "signup"
         ? await signUp(login.email, login.password)
         : await logIn(login.email, login.password);
-      setChallengeId(challenge.challenge_id);
-      return true;
-    } catch (error) {
-      return messageFrom(error);
-    }
-  }, [formMode]);
-
-  const onCode = useCallback(async (code: string): Promise<boolean | string> => {
-    if (!challengeId) return "Start again to request a new verification code.";
-    setIsVerifying(true);
-    try {
-      verifiedUser.current = await verifyAuthCode(challengeId, code);
       return true;
     } catch (error) {
       setIsVerifying(false);
       return messageFrom(error);
     }
-  }, [challengeId]);
-
-  const onResend = useCallback(async (): Promise<boolean | string> => {
-    if (!challengeId) return "Start again to request a new verification code.";
-    try {
-      await resendAuthCode(challengeId);
-      return true;
-    } catch (error) {
-      return messageFrom(error);
-    }
-  }, [challengeId]);
+  }, [formMode]);
 
   const copy = useMemo(() => ({
     title: formMode === "signup" ? "Create your account" : "Log in to Scoutline",
@@ -210,23 +168,18 @@ export default function AuthOverlay({
     email: "Email address",
     password: "Password",
     submit: formMode === "signup" ? "Create account" : "Continue",
-    checking: "Sending code",
-    codeTitle: "Check your email",
-    codeDescription: `Enter the 6-digit code we sent to ${maskEmail(email)}.`,
-    code: "6-digit code",
-    resend: "Resend code",
-    resent: "Code sent",
-    verify: "Verify code",
-    verifying: "Checking code",
+    checking: formMode === "signup" ? "Creating account" : "Signing in",
+    verified: "Signed in",
+    accepted: "Welcome back",
     opening: "Signing you in",
-    back: "Back to password",
-  }), [email, formMode]);
+  }), [formMode]);
 
   const footer = (
     <div className="auth-footer-actions">
       <button
         className="auth-text-link"
         type="button"
+        disabled={isVerifying}
         onClick={() => setFormMode((current) => current === "login" ? "signup" : "login")}
       >
         {formMode === "login" ? "New here? Create an account" : "Already have an account? Log in"}
@@ -235,7 +188,7 @@ export default function AuthOverlay({
         <button
           className="auth-text-link"
           type="button"
-          disabled={guestBusy}
+          disabled={guestBusy || isVerifying}
           onClick={async () => {
             setGuestBusy(true);
             setGuestError("");
@@ -303,11 +256,10 @@ export default function AuthOverlay({
               copy={copy}
               footer={footer}
               onPassword={onPassword}
-              onCode={onCode}
-              onResend={onResend}
-              resendCooldownMs={import.meta.env.VITE_USE_MOCK === "true" ? 2400 : 30000}
+              onCode={() => false}
+              skipCode
               onDone={() => {
-                if (verifiedUser.current) onAuthenticated(verifiedUser.current);
+                if (pendingUser.current) onAuthenticated(pendingUser.current);
               }}
             />
           </motion.section>

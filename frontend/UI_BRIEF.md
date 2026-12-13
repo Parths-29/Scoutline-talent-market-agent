@@ -10,6 +10,6 @@
 
 ## Auth overlay direction
 
-Keep the landing page and finished brief visible underneath a centered, responsive sign-in/sign-up overlay. Scope the navy-glass tokens to `.auth-glass`; do not restyle the rest of the application. Reuse the SplitField animation for password and email-code steps, and follow the existing Fraunces/Inter/JetBrains Mono typography and accessible button, dialog, and drawer patterns.
+Keep the landing page and finished brief visible underneath a centered, responsive sign-in/sign-up overlay. Scope the navy-glass tokens to `.auth-glass`; do not restyle the rest of the application. Reuse the SplitField success animation after password sign-in, and follow the existing Fraunces/Inter/JetBrains Mono typography and accessible button, dialog, and drawer patterns.
 
 Authentication is optional and must remain invisible when the backend reports auth mode `off` or auth endpoints are unavailable. The auth glass theme is scoped to `.auth-glass` and uses cream text on navy glass, with muted text and status colors checked against the navy card. Implement a mock API for local review, then keep real endpoint shape mapping inside `src/lib/api.ts`. Preserve any run request that triggers authentication so it can be resubmitted after successful sign-in.
