@@ -118,3 +118,6 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("Auth smoke check stopped by user.")
         raise SystemExit(130)
+    except Exception as exc:  # noqa: BLE001 - provider/database exception text can contain credentials.
+        print(f"Auth smoke check failed safely ({type(exc).__name__}).")
+        raise SystemExit(1) from None

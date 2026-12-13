@@ -223,6 +223,10 @@ def test_replay_has_two_pauses_and_explicit_label(monkeypatch) -> None:
     assert done["status"] == "done"
     assert done["replay"] is True
     assert done["brief"]["role"] == "Data Analyst"
+    assert "market_stats" not in done
+    assert "demand" in done["stats"]
+    assert done["brief"]["llm_unavailable"] is False
+    assert all("posted" in item and "salary_text" in item for item in done["evidence"].values())
 
 
 def test_legacy_contract_used_by_current_copilot_ui(monkeypatch) -> None:

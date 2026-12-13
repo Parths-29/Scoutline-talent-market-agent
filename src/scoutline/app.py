@@ -181,7 +181,12 @@ def _posting_map(values: dict[str, Any], brief: Any, stats: Any) -> dict[str, An
 def _sample_replay_payload() -> dict[str, Any]:
     sample = Path(__file__).resolve().parents[2] / "samples" / "replay_data_analyst"
     brief = json.loads((sample / "brief.json").read_text(encoding="utf-8"))
-    stats = json.loads((sample / "stats.json").read_text(encoding="utf-8"))
+    stats_document = json.loads((sample / "stats.json").read_text(encoding="utf-8"))
+    stats = stats_document["market_stats"]
+    brief.setdefault("llm_unavailable", False)
+    notes = brief["run_notes"]
+    notes.setdefault("llm_unavailable", False)
+    notes.setdefault("deterministic_fallbacks", [])
     evidence = {
         item["posting_id"]: {"uid": item["posting_id"], "title": item["title"], "company": item["company"],
             "url": item["url"], "location": "Bengaluru", "snippet": "Saved sample evidence; replay contains no live provider calls.",
