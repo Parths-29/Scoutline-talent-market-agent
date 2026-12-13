@@ -214,8 +214,12 @@ uvicorn scoutline.app:app --reload
 
 For persistent graph pauses across restarts, also set
 CHECKPOINT_BACKEND=mongo and install .[auth,mongo-checkpointer]. The default
-SQLite path remains useful for reviewers who do not configure MongoDB. The
-The interactive `python scripts/auth_smoke.py` check reads local `.env`, prompts for a disposable test email/password, validates signup, login, guest, history, quota and ownership behavior against MongoDB, and creates a saved replay without calling model or job providers. It deletes the test account, session, replay index, and usage data when it exits.
+SQLite path remains useful for reviewers who do not configure MongoDB.
+`python scripts/auth_smoke.py` reads local `.env`, creates a random disposable
+account, validates signup, login, guest, history, quota and ownership behavior
+against MongoDB, and creates a saved replay without calling model or job
+providers. It deletes the test account, session, replay index, and usage data
+when it exits; it does not display or use a real mailbox or password.
 
 ### Production checklist
 

@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-import getpass
 import os
+import secrets
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from uuid import uuid4
 
 from dotenv import load_dotenv
 from fastapi.testclient import TestClient
@@ -28,11 +29,8 @@ def main() -> int:
     import scoutline.app as app_module
 
     app_module._graph.cache_clear()
-    email = input("Disposable test account email (must not already exist): ").strip().casefold()
-    password = getpass.getpass("Test account password (hidden): ")
-    if not email or len(password) < 8:
-        print("Provide a valid email and a password of at least 8 characters.")
-        return 2
+    email = f"scoutline-smoke-{uuid4().hex}@example.invalid"
+    password = secrets.token_urlsafe(24)
 
     created_user_id: str | None = None
     guest_id: str | None = None
@@ -42,7 +40,7 @@ def main() -> int:
         try:
             signup = client.post("/api/auth/signup", headers=origin, json={"email": email, "password": password})
             if signup.status_code != 201:
-                print(f"Signup stopped with HTTP {signup.status_code}; use a new disposable email.")
+                print(f"Signup stopped with HTTP {signup.status_code}.")
                 return 1
             created_user_id = signup.json()["user"]["id"]
             me = client.get("/api/auth/me")
@@ -98,11 +96,15 @@ def main() -> int:
         finally:
             store = getattr(client.app.state, "auth_store", None)
             if store is not None:
-                if created_user_id:
-                    store.sessions.delete_many({"owner_id": created_user_id})
-                    store.users.delete_one({"_id": __import__("bson").ObjectId(created_user_id)})
-                    store.runs_index.delete_many({"owner_id": created_user_id})
-                    store.usage.delete_many({"owner_id": created_user_id})
+                user_doc = store.users.find_one({"email": email})
+                cleanup_user_id = created_user_id or (str(user_doc["_id"]) if user_doc else None)
+                if cleanup_user_id:
+                    from bson import ObjectId
+
+                    store.sessions.delete_many({"owner_id": cleanup_user_id})
+                    store.users.delete_one({"_id": ObjectId(cleanup_user_id)})
+                    store.runs_index.delete_many({"owner_id": cleanup_user_id})
+                    store.usage.delete_many({"owner_id": cleanup_user_id})
                 if guest_id:
                     store.sessions.delete_many({"owner_id": guest_id})
                     store.usage.delete_many({"owner_id": guest_id})
