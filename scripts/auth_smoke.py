@@ -29,7 +29,7 @@ def main() -> int:
     import scoutline.app as app_module
 
     app_module._graph.cache_clear()
-    email = f"scoutline-smoke-{uuid4().hex}@example.invalid"
+    email = f"scoutline-smoke-{uuid4().hex}@example.com"
     password = secrets.token_urlsafe(24)
 
     created_user_id: str | None = None
