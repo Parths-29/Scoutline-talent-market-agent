@@ -5,12 +5,18 @@ import uuid
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
 import scoutline.app as app_module
 from scoutline.app import _public_state
 from scoutline.schemas import RawJobPosting
 from tests.test_graph import _build_test_graph, _posting
+
+
+@pytest.fixture(autouse=True)
+def auth_disabled_for_legacy_api_tests(monkeypatch) -> None:
+    monkeypatch.setenv("AUTH_MODE", "off")
 
 
 def test_public_state_returns_summary_counts_without_raw_postings() -> None:
