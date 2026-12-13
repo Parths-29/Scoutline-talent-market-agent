@@ -1,0 +1,3 @@
+# Degraded-mode example
+
+**LLM forced unavailable; `llm_unavailable: true`.** This is a deterministic writer-stage outage example, not a second search. Its postings, market statistics, and evidence come unchanged from the real live Bangalore run at `data/live_runs/20261213T161711Z_data_analyst_bangalore/` (model `gemini-3.5-flash-lite`; 16 source-run calls; 31,652 reported tokens). The deterministic outage writer was invoked with process-only model name `not-a-real-gemini-model-degraded-sample` and no fallback configured; one brief-writer call failed and reported 0 tokens. The previous live-run model telemetry was excluded from this writer-only example; no statistics or evidence were edited.

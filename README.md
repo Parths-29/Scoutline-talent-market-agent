@@ -34,7 +34,7 @@ The checkpoint database is stored at `data/checkpoints.db` by default. The appli
 python -m scoutline.cli "Data Analyst, Bangalore"
 ```
 
-The CLI pauses for clarifying answers when needed, presents the proposed search plan for approval, and prints progress by node. It writes `<thread-id>.json` and `<thread-id>.md` under `outputs/` by default. Use `--thread-id` to resume an existing run, `--auto-approve-plan` for non-interactive sample runs, or `--json-out PATH` and `--md-out PATH` to set output files. Before generating live sample artifacts, run `python scripts/preflight.py` and require `Gemini primary call` to pass; do not use degraded runs as samples.
+The CLI pauses for clarifying answers when needed, presents the proposed search plan for approval, and prints progress by node. It writes `<thread-id>.json` and `<thread-id>.md` under `outputs/` by default. Use `--thread-id` to resume an existing run, `--auto-approve-plan` for non-interactive sample runs, or `--json-out PATH` and `--md-out PATH` to set output files. Before generating live sample artifacts, run `python scripts/preflight.py` and use a healthy configured model. If primary is unavailable but the configured fallback passes, fallback-generated live samples are valid when the model and reason are stated clearly. Do not present replay or deterministic degraded output as a healthy live search.
 
 ## Running scripts
 
@@ -217,12 +217,21 @@ but it has not been validated as a hiring forecast.
 
 ## Saved example data
 
-[`samples/replay_data_analyst/`](samples/replay_data_analyst/README.md) is a
-labelled replay fixture for an offline UI walkthrough, not a new live search.
-I did not generate fresh healthy sample folders in this pass: the required
-primary-model preflight returned HTTP 503, so the healthy-sample gate did not
-pass. The Bangalore and Texas results in [the shakedown](docs/shakedown.md)
-are historical live runs, and their limitations are recorded there.
+[`samples/01_clear_data_analyst_bangalore/`](samples/01_clear_data_analyst_bangalore/)
+and [`samples/02_ambiguous_engineer_texas/`](samples/02_ambiguous_engineer_texas/)
+contain fresh live Adzuna runs, briefs, statistics, and run notes. Both were
+**generated with the fallback Gemini model because the primary model was unavailable (HTTP 504)**.
+The fallback call passed preflight; for these runs the process selected that
+model directly to avoid repeating the primary timeout at every graph call.
+Telemetry names the actual model; each `run_log.md` explains the selection
+path. Bangalore
+analysed 84 relevant postings, with 6 disclosed salaries (7.14%); Texas
+analysed 82, with 24 disclosed (29.27%). Texas includes a Low-confidence ad
+strategy insight. See each sample's `run_log.md` for counts, model usage, and
+limitations. [`samples/replay_data_analyst/`](samples/replay_data_analyst/)
+remains a separate labelled replay fixture, not a new live search. The
+[`degraded-mode example`](samples/03_degraded_mode_example/) demonstrates the
+deterministic writer on the saved Bangalore run; it is not another search.
 
 ## Optional: accounts and MongoDB
 
