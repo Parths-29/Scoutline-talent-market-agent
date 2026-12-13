@@ -184,7 +184,8 @@ def _sample_replay_payload() -> dict[str, Any]:
     stats = json.loads((sample / "stats.json").read_text(encoding="utf-8"))
     evidence = {
         item["posting_id"]: {"uid": item["posting_id"], "title": item["title"], "company": item["company"],
-            "url": item["url"], "location": "Bengaluru", "snippet": "Saved sample evidence; replay contains no live provider calls."}
+            "url": item["url"], "location": "Bengaluru", "snippet": "Saved sample evidence; replay contains no live provider calls.",
+            "posted": None, "salary_text": None}
         for item in stats.get("evidence_postings", [])
     }
     return {"brief": brief, "stats": stats, "markdown": (sample / "brief.md").read_text(encoding="utf-8"), "evidence": evidence}
@@ -585,9 +586,17 @@ def create_app(
         thread_id = f"replay-{uuid.uuid4()}"
         _replay_runs[thread_id] = {"phase": "clarification", "owner_id": owner.owner_id if owner else None, "owner_type": owner.owner_type if owner else None}
         if owner is not None:
+            replay_payload = _sample_replay_payload()
+            replay_brief = replay_payload["brief"]
+            replay_stats = replay_payload["stats"]
             api.state.auth_store.runs_index.insert_one({
                 "thread_id": thread_id, "owner_id": owner.owner_id, "owner_type": owner.owner_type,
                 "request": "Saved replay", "created_at": datetime.now(UTC), "status": "paused",
+                "role": replay_brief["role"], "location": replay_brief["location"],
+                "outlook": replay_brief["hiring_outlook"]["rating"],
+                "confidence_tags": [item["confidence"] for item in replay_brief["insights"]],
+                "relevant_postings_count": replay_stats["demand"]["total_relevant"],
+                "summary": replay_brief["summary"][:500],
             })
         return {"thread_id": thread_id, "status": "paused", "replay": True,
             "interrupt": {"type": "clarification", "questions": ["This is a saved demo. Press Continue to view the sample search plan."]}}
